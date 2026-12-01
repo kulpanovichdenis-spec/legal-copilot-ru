@@ -7,8 +7,7 @@
 
 ## Домены
 
-- `profile/knowledge/products/`  — свойства/состав/показания/регистрация продуктов.
-  Потребитель: `skills/fas-ad-practice-search` (свойства продукта для анализа рекламы).
+- `profile/knowledge/products/` — продукты: навигатор `cards/<продукт>.md` (генерируется `tools/product_knowledge`, руками — frontmatter и «Общая информация»), карточки документов `cards/docs/<продукт>/<документ>.md`, реестр рекламных клеймов `claims/` (навигатор `claims/<продукт>.md`, карточки `claims/items/CL-NNNN.md`, `audit.jsonl`, `approvals.yaml`). Потребители: `skills/fas-ad-practice-search`, `skills/ad-claims-registry`; правила реестра — `references/ad-claims-registry-usage.md`.
 - `profile/knowledge/corporate/` — корпоративные документы конкретного лица
   (устав, доверенности, полномочия подписантов, ЕИО, структура). Потребитель:
   `skills/charter-review` (правила компании из устава, подпапка `entities/`)
@@ -18,6 +17,13 @@
 - `profile/knowledge/brand/` — фирменный стиль компании (бланки писем). Свой цикл без карточек:
   `tools/brand_kit` (`scan` → `brand.yaml`), правила — `references/brand-letterhead.md`. Потребители:
   `skills/counterparty-letter`, `skills/gov-response`.
+- `profile/knowledge/claims/` — постоянные документы для суда. Свой цикл без карточек:
+  доверенности и дипломы с именами по правилам электронной подачи + `index.yaml` (вид,
+  листаж, срок). Устав и решение о ЕИО остаются в профиле компании в `corporate/`, в
+  реестре — ссылка `source` и имя для подачи; сюда кладутся, только если профиля компании
+  нет. В дело не копируются, к загрузке собираются `--stage` во временную папку.
+  Проверка — `tools/claims_kit/check.py`, правила — `profile/knowledge/claims/README.md`.
+  Потребители: `skills/procedural-document-drafter`, `skills/my-arbitr-filing`.
 - `profile/knowledge/case-studies/` — обезличенные карточки споров. Правила —
   `references/case-knowledge-layer.md`. Навигатор собирается `build-index`.
 
@@ -28,10 +34,14 @@
 
 `_inbox/` → проход `tools/knowledge_ingest/intake.py` (класс A) пишет ЧЕРНОВИК в
 `cards/` со `status: needs_enrichment`, оригинал → `originals/` → агент по
-`skills/knowledge-intake` (класс B) структурирует факты и ставит `status: enriched`
-→ юрист подтверждает и ставит `verification: verified`.
+`skills/knowledge-intake` (класс B) структурирует факты и ставит `status: enriched`.
+Для `products` и `corporate` карточка `enriched` готова к использованию: это перенос
+фактов из первоисточника с провенансом, отдельного подтверждения юристом не требуется
+(решение юриста 2026-11-25). Человеческий гейт остаётся там, где есть суждение: rule-карточки
+`compliance`, правила устава в `corporate/entities/`.
 
 Статус живёт **только во frontmatter**; карточка не переезжает между папками.
+Для `products` точка входа — навигатор продукта; факты живут в карточках документов (одна на исходник), навигатор собирается из их frontmatter и не дублирует факты.
 `candidates/ verified/ superseded/` — отдельный общий knowledge-слой roadmap, с
 доменами не смешивается.
 
@@ -44,7 +54,6 @@ name: "<основное наименование>"
 aliases: ["<синоним>", "<бренд>", "<торговое наименование>"]
 reg_number: "<РУ/СГР | ОГРН/ИНН>"   # или null
 source_files: ["originals/<файл>"]
-verification: candidate  # candidate | verified (verified — только юрист)
 status: needs_enrichment # needs_enrichment | enriched
 ingest_backend: <backend>
 updated: <YYYY-MM-DD>

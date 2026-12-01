@@ -121,6 +121,9 @@ profile/**
 !profile/knowledge/products/_inbox/
 !profile/knowledge/products/cards/
 !profile/knowledge/products/originals/
+!profile/knowledge/products/cards/docs/
+!profile/knowledge/products/claims/
+!profile/knowledge/products/claims/items/
 !profile/knowledge/products/README.md
 !profile/knowledge/corporate/
 !profile/knowledge/corporate/_inbox/
@@ -140,6 +143,8 @@ profile/**
 !profile/knowledge/brand/
 !profile/knowledge/brand/_inbox/
 !profile/knowledge/contract-checklist/
+# Постоянные документы для суда: в git только README (файлы и index.yaml — ПДн).
+!profile/knowledge/claims/
 !profile/knowledge/ip/_inbox/
 !profile/knowledge/ip/originals/
 !profile/knowledge/case-studies/

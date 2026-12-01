@@ -354,7 +354,7 @@ def report(task: Path) -> str:
              f"API-эквивалент USD: {equivalent if priced else 'нет данных'}; тариф есть для {priced}/{len(usage)} запросов.",
              f"Фактические списания USD: {actual if charged else 'нет данных'}; подтверждены для {charged}/{len(usage)} запросов.",
              f"Запуски без записей расхода: {', '.join(sorted(runs - covered)) or 'не выявлены среди зарегистрированных' }.",
-             "Codex usage импортируется автоматически только для явно привязанного завершённого turn; суммы относятся к зарегистрированным запросам.", "",
+             "Расход Codex и Claude Code импортируется автоматически только для явно привязанных сессий; суммы относятся к зарегистрированным запросам.", "",
              "| Событие | Тип | Запуск | Содержание |", "|---|---|---|---|"]
     def cell(value):
         return str(value).replace("|", "\\|").replace("\n", " ").replace("\r", " ")
@@ -436,8 +436,8 @@ def import_openai(task: Path, path: Path, *, run_id: str, pricing: dict | None =
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["event", "document", "bind-codex", "import-codex",
-                                                   "import-openai", "report", "sync", "validate"])
+    parser.add_argument("command", choices=["event", "document", "bind-codex", "import-codex", "bind-claude",
+                                                   "import-claude", "import-openai", "report", "sync", "validate"])
     parser.add_argument("--case", required=True)
     parser.add_argument("--kind", choices=sorted(KINDS))
     parser.add_argument("--data", help="Локальный JSON с data события; не передавайте секреты")
@@ -471,6 +471,18 @@ def main() -> int:
             sync(task)
         elif args.command == "bind-codex":
             bind_codex(task, session_id=args.session_id, turn_id=args.turn_id)
+        elif args.command == "bind-claude":
+            from tools.case_audit.claude_code import bind
+            bind(task, args.session_id)
+            print("OK: сессия Claude Code привязана; расход запишет Stop-хук")
+        elif args.command == "import-claude":
+            from tools.case_audit.claude_code import import_session
+            import os
+            session_id = args.session_id or os.environ.get("CLAUDE_CODE_SESSION_ID") or ""
+            imported, failures = import_session(session_id)
+            if failures:
+                raise ValueError("; ".join(failures))
+            print(f"OK: импортировано {imported} новых записей usage")
         elif args.command == "import-codex":
             if not args.session_id or not args.turn_id:
                 raise ValueError("Нужны --session-id и --turn-id")

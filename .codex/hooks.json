@@ -21,8 +21,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/case_audit/codex_stop.py\" --session-id ${session_id} --turn-id ${turn_id}",
-            "commandWindows": "python tools/case_audit/codex_stop.py --session-id ${session_id} --turn-id ${turn_id}",
+            "command": "python3 \"$(git rev-parse --show-toplevel)/tools/case_audit/codex_stop.py\"",
+            "commandWindows": "python tools/case_audit/codex_stop.py",
             "timeout": 15,
             "statusMessage": "Записываю расход по задаче"
           }

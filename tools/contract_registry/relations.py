@@ -70,14 +70,32 @@ def superseded_by_signed(docs: list[dict]) -> dict[str, list[str]]:
     return out
 
 
-def supersedes_original(by_id: dict, doc: str, orig: str, replaced: dict) -> bool:
-    """Документ doc относится к подписанной незаменённой редакции, которая заменяет orig (прямо или через
-    цепочку supersedes): doc сам такая редакция или сводится к ней по amends/supersedes."""
-    if doc not in by_id or doc in replaced or by_id[doc].get("status") != "signed":
-        return False
-    editions = [n for n, x in by_id.items() if n != orig and n not in replaced and x.get("status") == "signed"
-                and _reaches(by_id, n, orig, ("supersedes",))]
-    return any(_reaches(by_id, doc, n, ORDERED) for n in editions)
+def current_editions(by_id: dict, orig: str, replaced: dict) -> list[str]:
+    """Подписанные незаменённые редакции, которые заменяют orig прямо или через цепочку supersedes."""
+    return [n for n, x in by_id.items() if n != orig and n not in replaced and x.get("status") == "signed"
+            and _reaches(by_id, n, orig, ("supersedes",))]
+
+
+def _clause_warnings(by_id: dict, clauses: list[dict]) -> list[str]:
+    """Предупреждения карты изменений по решению юриста 2026-11-25: пункт исходного документа, заменённого
+    подписанной новой редакцией, без изменения из этой редакции (или ДС к ней) и без более позднего
+    подписанного изменения; порядок вызовов amend-change расходится с датами документов."""
+    replaced = superseded_by_signed(list(by_id.values()))
+    warns = []
+    def date(doc_id: str) -> str:
+        return str(by_id.get(doc_id, {}).get("date") or "")
+
+    for c in clauses:
+        orig, changes = c["original"]["doc"], c.get("changes", [])
+        signed = [ch["doc"] for ch in changes if by_id.get(ch["doc"], {}).get("status") == "signed"]
+        for ed in current_editions(by_id, orig, replaced) if orig in replaced else []:
+            if not any(_reaches(by_id, x, ed, ORDERED) or (date(x) and date(ed) and date(x) > date(ed))
+                       for x in signed):
+                warns.append(f"пункт {c['clause']} не сверен с новой редакцией {ed}")
+        dates = [date(ch["doc"]) for ch in changes if date(ch["doc"])]
+        if dates != sorted(dates):
+            warns.append(f"порядок изменений пункта {c['clause']} не совпадает с датами документов")
+    return warns
 
 
 def _quote_check(d: Path, doc: dict, quote: str) -> str:
@@ -206,7 +224,8 @@ def validate(root, key) -> tuple[list[str], list[str]]:
     """(ошибки, предупреждения). Ошибки: неизвестный тип или документ, связь на себя, дубль связи,
     цикл amends/supersedes, вид документов не подходит связи (amends, annex_to, supersedes), цитата связи
     не подтверждена. Предупреждения: ДС без исходящих связей; ДС из карты изменений без пути amends или
-    supersedes к исходному документу пункта; приложение или спецификация без annex_to."""
+    supersedes к исходному документу пункта; приложение или спецификация без annex_to; пункт не сверен
+    с новой редакцией; порядок изменений пункта не совпадает с датами документов."""
     d = dossier_dir(root, key)
     docs = load_documents(d)
     by_id = {x["id"]: x for x in docs}
@@ -243,7 +262,8 @@ def validate(root, key) -> tuple[list[str], list[str]]:
             warns.append(f"ДС {doc['id']} ни с чем не связан")
     from .amendments import _load  # noqa: PLC0415 — amendments импортирует relations
     seen = set()
-    for c in _load(d).get("clauses", []):
+    clauses = _load(d).get("clauses", [])
+    for c in clauses:
         orig = c["original"]["doc"]
         for ch in c.get("changes", []):
             src = ch["doc"]
@@ -252,4 +272,5 @@ def validate(root, key) -> tuple[list[str], list[str]]:
             seen.add((src, orig))
             if not _reaches(by_id, src, orig, ORDERED):
                 warns.append(f"ДС {src} не связан с {orig} через amends или supersedes")
+    warns += _clause_warnings(by_id, clauses)
     return errs, warns

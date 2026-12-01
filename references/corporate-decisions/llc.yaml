@@ -1,8 +1,9 @@
 # Каталог типовых решений ООО — указатель, не источник права. Нормы открыты 31.10.2026 через КонсультантПлюс (14-ФЗ ред. от 04.08.2026); официальная сверка pravo.gov.ru не выполнена (таймаут).
 # Утверждён юристом 20.11.2026 с ответами по умолчанию на открытые вопросы черновика (ст. 40 п. 1 к единственному участнику — применяется, к управляющему — сверить; передача СД вопросов пп. 5, 9, 10 ст. 33 — вывод от обратного; уменьшение УК и крупная сделка — общее правило о большинстве до открытия статей целиком).
+# 26.11.2026: добавлены inputs/package для семи позиций решений единственного участника (нормы открыты на pravo.gov.ru 26.11.2026); каталог снова на утверждении. Ответы юриста 26.11.2026: нотариальное удостоверение решения об избрании/продлении ЕИО — всегда; срок годового решения — как в законе (ст. 34 через ст. 39); согласие на сделку с заинтересованностью в пакете остаётся; выгодоприобретатель крупной сделки — необязательный. 30.11.2026 утверждены сроки пунктов (term): изменение ЕГРЮЛ — 7 рабочих дней, выплата прибыли — 60 дней.
 entity_type: LLC
 approved_by: Кульпанович Д.В.
-approved_at: 2026-11-20
+approved_at: 2026-11-30
 decisions:
   - decision_id: charter_amendment
     title: Изменение устава, новая редакция устава, переход на типовой устав
@@ -75,7 +76,22 @@ decisions:
       - {card: llc/confirmation, article: "ГК РФ ст. 67.1 п. 3"}
       - {card: llc/sole-member, article: "ст. 39"}
     topics: [profit, competence]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: ЕИО (исполняет выплату), required: true, source_hint: group}
+      - {key: period, title: "Период (квартал, полугодие, год)", required: true, source_hint: lawyer}
+      - {key: amount, title: Сумма чистой прибыли к распределению, required: true, source_hint: lawyer}
+      - {key: payment_term, title: Срок выплаты (не более 60 дней; если не указан — 60 дней), required: false, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника о распределении чистой прибыли, kind: document, required: true, norm: "14-ФЗ ст. 33 п. 2 пп. 7", signed_by: participant}
+      - {doc_id: distribution_limits_check, title: "Ограничения на принятие решения: уставный капитал оплачен, нет невыплаченной действительной стоимости доли, нет признаков банкротства, чистые активы не меньше УК и резервного фонда", kind: checklist, required: true, norm: "14-ФЗ ст. 29 п. 1"}
+      - {doc_id: payment_limits_check, title: "Ограничения на выплату на дату выплаты (признаки банкротства, чистые активы)", kind: checklist, required: true, norm: "14-ФЗ ст. 29 п. 2"}
+      - {doc_id: payment_term_check, title: Срок выплаты не более 60 дней со дня решения, kind: checklist, required: true, norm: "14-ФЗ ст. 28 п. 3", term: {days: 60, kind: calendar}}
+    verified_at: 2026-11-26
   - decision_id: annual_report_approval
     title: Утверждение годового отчета и годовой бухгалтерской отчетности
     synonyms: [годовое собрание, утвердить годовую отчетность, утвердить годовой отчет]
@@ -89,7 +105,18 @@ decisions:
       - {card: llc/confirmation, article: "ГК РФ ст. 67.1 п. 3"}
       - {card: llc/sole-member, article: "ст. 39"}
     topics: [competence]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: ЕИО (готовит годовой отчет), required: true, source_hint: group}
+      - {key: report_year, title: Отчетный год, required: true, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника об утверждении годового отчета и годовой бухгалтерской (финансовой) отчетности, kind: document, required: true, norm: "14-ФЗ ст. 33 п. 2 пп. 6", signed_by: participant}
+      - {doc_id: annual_term_check, title: "Срок: не ранее 2 и не позднее 4 месяцев после окончания отчетного года и срок по уставу (для единственного участника применяется — ст. 39)", kind: checklist, required: true, norm: "14-ФЗ ст. 34 п. 2"}
+    verified_at: 2026-11-26
   - decision_id: ceo_election
     title: Избрание (назначение) единоличного исполнительного органа
     synonyms: [назначить генерального директора, избрать директора, продлить полномочия директора]
@@ -104,7 +131,23 @@ decisions:
       - {card: llc/threshold, article: "ст. 37 п. 7"}
       - {card: llc/sole-member, article: "ст. 39"}
     topics: [executive_body, competence]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: Текущий ЕИО, required: true, source_hint: group}
+      - {key: action, title: Избрание нового лица или продление полномочий действующего ЕИО, required: true, source_hint: lawyer}
+      - {key: new_ceo_name, title: ФИО избираемого ЕИО, required: true, source_hint: lawyer}
+      - {key: term, title: Срок полномочий (в пределах срока по уставу), required: true, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника об избрании (назначении) ЕИО, kind: document, required: true, norm: "14-ФЗ ст. 33 п. 2 пп. 4", signed_by: participant}
+      - {doc_id: ceo_order, title: Приказ о вступлении в должность / о продлении полномочий ЕИО, kind: document, required: true, norm: "14-ФЗ ст. 40 п. 1", signed_by: new_eio}
+      - {doc_id: notarization_check, title: "Нотариальное удостоверение факта принятия решения об избрании (назначении) или продлении полномочий ЕИО — всегда (решение юриста 26.11.2026)", kind: checklist, required: true, norm: "14-ФЗ ст. 40 п. 1"}
+      - {doc_id: egrul_update_check, title: "Изменение сведений ЕГРЮЛ о лице, действующем без доверенности (7 рабочих дней)", kind: checklist, required: conditional, condition: при избрании нового лица, norm: "129-ФЗ ст. 5 п. 5", term: {days: 7, kind: working}}
+      - {doc_id: employment_contract_check, title: "Трудовой договор / допсоглашение с ЕИО; от общества подписывает уполномоченный участник (трудовая тема — профильный skill)", kind: checklist, required: true, norm: "14-ФЗ ст. 40 п. 1"}
+    verified_at: 2026-11-26
   - decision_id: ceo_early_termination
     title: Досрочное прекращение полномочий единоличного исполнительного органа
     synonyms: [снять директора, уволить генерального директора по решению участников, досрочно прекратить полномочия ЕИО]
@@ -119,7 +162,20 @@ decisions:
       - {card: llc/confirmation, article: "ГК РФ ст. 67.1 п. 3"}
       - {card: llc/sole-member, article: "ст. 39"}
     topics: [executive_body, competence]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: "ЕИО, полномочия которого прекращаются", required: true, source_hint: group}
+      - {key: termination_date, title: Дата прекращения полномочий, required: true, source_hint: lawyer}
+      - {key: reason, title: Основание прекращения (если указывается), required: false, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника о досрочном прекращении полномочий ЕИО, kind: document, required: true, norm: "14-ФЗ ст. 33 п. 2 пп. 4", signed_by: participant}
+      - {doc_id: termination_order, title: "Приказ о прекращении трудового договора с ЕИО (трудовая тема — профильный skill)", kind: document, required: conditional, condition: если оформляет общество}
+      - {doc_id: egrul_update_check, title: "Изменение сведений ЕГРЮЛ о лице, действующем без доверенности (7 рабочих дней)", kind: checklist, required: conditional, condition: "при смене лица, действующего без доверенности", norm: "129-ФЗ ст. 5 п. 5", term: {days: 7, kind: working}}
+    verified_at: 2026-11-26
   - decision_id: management_company_transfer
     title: Передача полномочий ЕИО управляющему
     synonyms: [управляющая компания, передать полномочия директора управляющему, утвердить договор с управляющим]
@@ -314,7 +370,20 @@ decisions:
       - {card: llc/transactions, article: "ст. 46 п. 1, п. 3, п. 7"}
       - {card: llc/transactions, article: "ст. 45 п. 4, п. 7"}
     topics: [transactions, executive_body, competence]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: ЕИО (совершает сделку), required: true, source_hint: group}
+      - {key: counterparty, title: Сторона сделки, required: true, source_hint: lawyer}
+      - {key: essential_terms, title: "Существенные условия: сумма, срок, проценты", required: true, source_hint: lawyer}
+      - {key: beneficiary, title: Выгодоприобретатель, required: false, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника о согласии на заем, kind: document, required: true, norm: "14-ФЗ ст. 40 п. 3.1", signed_by: participant}
+      - {doc_id: qualification_check, title: "Проверить, не является ли заем крупной сделкой (ст. 46 п. 1) или сделкой с заинтересованностью (ст. 45 п. 1); требует ли согласия устав (ст. 40 п. 3.1)", kind: checklist, required: true, norm: "14-ФЗ ст. 46 п. 1"}
+    verified_at: 2026-11-26
   - decision_id: major_transaction
     title: Согласие на крупную сделку
     synonyms: [одобрить крупную сделку, крупная сделка 25 процентов, согласие участников на сделку]
@@ -328,7 +397,21 @@ decisions:
       - {card: llc/threshold, article: "ст. 37 п. 7"}
       - {card: llc/confirmation, article: "ГК РФ ст. 67.1 п. 3"}
     topics: [transactions, competence]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: ЕИО (совершает сделку), required: true, source_hint: group}
+      - {key: counterparty, title: Сторона сделки, required: true, source_hint: lawyer}
+      - {key: essential_terms, title: "Цена, предмет и иные существенные условия (или порядок их определения)", required: true, source_hint: lawyer}
+      - {key: beneficiary, title: Выгодоприобретатель (если есть), required: false, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника о согласии на совершение крупной сделки, kind: document, required: true, norm: "14-ФЗ ст. 46 п. 3", signed_by: participant}
+      - {doc_id: decision_content_check, title: "Содержание решения: сторона, выгодоприобретатель, цена, предмет, иные существенные условия; при необходимости — пределы параметров и срок действия согласия (по умолчанию 1 год)", kind: checklist, required: true, norm: "14-ФЗ ст. 46 п. 3"}
+      - {doc_id: sole_member_ceo_exemption_check, title: "Ст. 46 не применяется, если единственный участник одновременно единственный ЕИО", kind: checklist, required: conditional, condition: если единственный участник одновременно является единственным лицом с полномочиями ЕИО, norm: "14-ФЗ ст. 46 п. 7"}
+    verified_at: 2026-11-26
   - decision_id: interested_party_transaction
     title: Согласие на сделку с заинтересованностью
     synonyms: [сделка с заинтересованностью, одобрить сделку с аффилированным лицом, сделка с директором]
@@ -341,7 +424,23 @@ decisions:
       - {card: llc/notice, article: "ст. 45 п. 2"}
       - {card: llc/confirmation, article: "ГК РФ ст. 67.1 п. 3"}
     topics: [transactions]
-    verified_at: 2026-10-31
+    inputs:
+      - {key: decision_date, title: Дата решения, required: true, source_hint: lawyer}
+      - {key: company_name, title: Наименование общества, required: true, source_hint: group}
+      - {key: company_ogrn, title: ОГРН общества, required: true, source_hint: group}
+      - {key: participant_name, title: Единственный участник, required: true, source_hint: group}
+      - {key: participant_signatory, title: Подписант от единственного участника, required: true, source_hint: group}
+      - {key: ceo_name, title: ЕИО (совершает сделку), required: true, source_hint: group}
+      - {key: counterparty, title: Сторона сделки, required: true, source_hint: lawyer}
+      - {key: essential_terms, title: "Цена, предмет и иные существенные условия (или порядок их определения)", required: true, source_hint: lawyer}
+      - {key: beneficiary, title: Выгодоприобретатель, required: true, source_hint: lawyer}
+      - {key: interested_persons, title: Заинтересованное лицо (лица) и основания заинтересованности, required: true, source_hint: lawyer}
+    package:
+      - {doc_id: sole_member_decision, title: Решение единственного участника о согласии на совершение сделки с заинтересованностью, kind: document, required: true, norm: "14-ФЗ ст. 45 п. 5", signed_by: participant}
+      - {doc_id: decision_content_check, title: "Содержание решения: реквизиты по ст. 46 п. 3 плюс заинтересованное лицо и основания заинтересованности", kind: checklist, required: true, norm: "14-ФЗ ст. 45 п. 5"}
+      - {doc_id: sole_member_ceo_exemption_check, title: "Ст. 45 не применяется, если единственный участник одновременно единственный ЕИО", kind: checklist, required: conditional, condition: если единственный участник одновременно является единственным лицом с полномочиями ЕИО, norm: "14-ФЗ ст. 45 п. 7"}
+      - {doc_id: notice_check, title: "Извещение незаинтересованных участников и членов совета директоров не позднее 15 дней до сделки", kind: checklist, required: conditional, condition: если в обществе есть незаинтересованные участники или незаинтересованные члены совета директоров, norm: "14-ФЗ ст. 45 п. 3"}
+    verified_at: 2026-11-26
   - decision_id: bond_issue
     title: Размещение облигаций и иных эмиссионных ценных бумаг
     synonyms: [выпустить облигации, эмиссия облигаций ООО]

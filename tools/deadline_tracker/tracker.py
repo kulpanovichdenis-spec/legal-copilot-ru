@@ -24,7 +24,8 @@ Usage:
     python tools/deadline_tracker/tracker.py init   --file PATH --matter NAME
     python tools/deadline_tracker/tracker.py add    --file PATH --title T
         [--due-date YYYY-MM-DD] --date-status confirmed|needs_check
-        [--basis ...] [--category procedural|prescription|contract|other]
+        [--basis ...] [--category procedural|prescription|contract|corporate|other]
+        [--key STABLE_KEY (устойчивый ключ срока для повторных запусков)]
         [--blocking] [--lead-time N] [--responsible ...] [--source-doc ...]
         [--notes ...]
     python tools/deadline_tracker/tracker.py update --file PATH --id D-001
@@ -49,7 +50,7 @@ for _stream in (sys.stdout, sys.stderr):
         _stream.reconfigure(encoding="utf-8", errors="replace")
 
 SCHEMA_VERSION = 1
-CATEGORIES = ("procedural", "prescription", "contract", "other")
+CATEGORIES = ("procedural", "prescription", "contract", "corporate", "other")
 STATUSES = ("open", "in_progress", "done", "cancelled")
 DATE_STATUSES = ("confirmed", "needs_check")
 DEFAULT_LEAD_TIME = 3
@@ -130,30 +131,52 @@ def validate_date_fields(due_date: str | None, date_status: str, basis: str) -> 
         parse_date(due_date)
 
 
-def cmd_add(args) -> int:
-    path = Path(args.file)
-    data = load(path)
-    if args.category not in CATEGORIES:
+def find_by_key(data: dict, key: str | None) -> dict | None:
+    return next((it for it in data["items"] if key and it.get("key") == key), None)
+
+
+def add_item(data: dict, *, title: str, category: str = "other", due_date: str | None = None,
+             date_status: str = "needs_check", basis: str = "", key: str | None = None,
+             blocking: bool = False, lead_time: int = DEFAULT_LEAD_TIME,
+             responsible: str = "", source_doc: str = "", notes: str = "") -> dict:
+    if category not in CATEGORIES:
         raise TrackerError(f"category должна быть одной из {CATEGORIES}")
-    validate_date_fields(args.due_date, args.date_status, args.basis or "")
+    validate_date_fields(due_date, date_status, basis or "")
+    if key and find_by_key(data, key):
+        raise TrackerError(f"срок с key {key!r} уже есть")
     today = dt.date.today().isoformat()
     item = {
         "id": next_id(data),
-        "title": args.title,
-        "category": args.category,
-        "due_date": args.due_date,
-        "date_status": args.date_status,
-        "basis": args.basis or "",
-        "responsible": args.responsible or "",
+        "title": title,
+        "category": category,
+        "due_date": due_date,
+        "date_status": date_status,
+        "basis": basis or "",
+        "responsible": responsible or "",
         "status": "open",
-        "blocking": bool(args.blocking),
-        "lead_time_days": args.lead_time,
-        "source_doc": args.source_doc or "",
-        "notes": args.notes or "",
+        "blocking": bool(blocking),
+        "lead_time_days": lead_time,
+        "source_doc": source_doc or "",
+        "notes": notes or "",
         "created": today,
         "updated": today,
     }
+    if key:
+        item["key"] = key
     data["items"].append(item)
+    return item
+
+
+def cmd_add(args) -> int:
+    path = Path(args.file)
+    data = load(path)
+    item = add_item(
+        data, title=args.title, category=args.category, due_date=args.due_date,
+        date_status=args.date_status, basis=args.basis or "", key=args.key,
+        blocking=bool(args.blocking), lead_time=args.lead_time,
+        responsible=args.responsible or "", source_doc=args.source_doc or "",
+        notes=args.notes or "",
+    )
     save(path, data)
     mark = "" if args.date_status == "confirmed" else f" {CHECK_MARK}"
     print(f"OK: {item['id']} «{args.title}» due={args.due_date or '—'}{mark}")
@@ -355,6 +378,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--responsible")
     p.add_argument("--source-doc", dest="source_doc")
     p.add_argument("--notes")
+    p.add_argument("--key", help="устойчивый ключ срока для повторных запусков")
 
     p = sub.add_parser("update")
     p.add_argument("--file", required=True)

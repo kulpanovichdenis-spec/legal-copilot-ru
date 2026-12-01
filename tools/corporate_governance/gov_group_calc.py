@@ -75,6 +75,11 @@ def _offices_at(data: dict, day: dt.date) -> list[dict]:
     return [o for o in data["offices"] if _active(o, (o["person"], o["company"]), by_id, day)]
 
 
+def offices_at(data: dict, day: dt.date) -> list[dict]:
+    """Действующие на дату должности (ЕИО и члены совета директоров)."""
+    return _offices_at(data, day)
+
+
 def ultimate_owners(data: dict, day: dt.date) -> list[str]:
     """Владельцы долей, у которых самих владельцев в реестре на дату нет."""
     holdings = holdings_at(data, day)

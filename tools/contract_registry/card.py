@@ -183,7 +183,9 @@ def _check_bullets(body: str, dossier: Path, docs: dict) -> list[str]:
                 continue
             if doc.get("status") != "signed" and MARKER not in item:
                 errs.append(f"{where}: поле опирается на неподписанный документ {ref}: нужен маркер")
-            if ref in replaced and MARKER not in item:
+            # Маркер нужен при замене документа договорного семейства новой редакцией целиком. ДС, заменённый
+            # другим ДС, действует в пунктах, которые тот не изменил (решение юриста 2026-11-25).
+            if ref in replaced and doc.get("kind") != "amendment" and MARKER not in item:
                 errs.append(f"{where}: поле опирается на заменённый документ {ref}: нужен маркер")
             if quote is None:
                 continue

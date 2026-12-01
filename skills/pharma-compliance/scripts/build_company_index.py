@@ -46,7 +46,9 @@ def build(layer: Path, target: Path, *, confirm_overwrite: bool = False) -> Path
     layer, target = layer.resolve(), target.resolve()
     if target.exists() and not confirm_overwrite:
         raise FileExistsError(f"Refusing to overwrite {target}; pass --confirm-overwrite")
-    documents = [frontmatter(p) for p in sorted((layer / "cards" / "documents").glob("*.md"))]
+    # *.notes.md — пометки юриста к документу (контекст применения, без frontmatter), не карточка документа
+    documents = [frontmatter(p) for p in sorted((layer / "cards" / "documents").glob("*.md"))
+                 if not p.name.endswith(".notes.md")]
     rules = [frontmatter(p) for pattern in ("*.yaml", "*.yml") for p in sorted((layer / "cards" / "rules").glob(pattern))]
     for rule in rules:
         if rule.get("card_type") not in CARD_TYPES:

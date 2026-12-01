@@ -38,10 +38,13 @@ import gov_cmd_cards  # noqa: E402
 import gov_cmd_egrul  # noqa: E402
 import gov_cmd_group  # noqa: E402
 import gov_cmd_competence  # noqa: E402
+import gov_cmd_event  # noqa: E402
+import gov_cmd_calendar  # noqa: E402
 import gov_store  # noqa: E402
 
 COMMAND_MODULES = (gov_cmd_entity, gov_cmd_rules, gov_cmd_checks, gov_cmd_confirm,
-                   gov_cmd_report, gov_cmd_cards, gov_cmd_egrul, gov_cmd_group, gov_cmd_competence)
+                   gov_cmd_report, gov_cmd_cards, gov_cmd_egrul, gov_cmd_group, gov_cmd_competence, gov_cmd_event,
+                   gov_cmd_calendar)
 
 
 def build_parser() -> argparse.ArgumentParser:

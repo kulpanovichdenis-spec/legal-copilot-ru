@@ -19,6 +19,12 @@
 `*.anon.md`, `case-context.md`, `deadlines.yaml`, `matter-timeline.yaml` и
 `черновики/`.
 
+Проектный `Stop` hook вызывает `tools/case_audit/claude_stop.py`: если сессия
+привязана к делу командой `bind-claude`, он читает из локального журнала сессии
+(`~/.claude/projects/…`) и её субагентов только счётчики `usage` и пишет их в
+карточку задачи. Текст переписки в дело не копируется; непривязанные сессии
+игнорируются. `session_id` приходит JSON-ом в stdin.
+
 ## Cursor
 
 Подключённый раннер этой установки, наравне с Claude Code и Codex.
@@ -45,6 +51,12 @@
   явно привязанного командой `bind-codex` turn читает из локального rollout только
   его счётчики token_count и записывает usage и Standard API-эквивалент в карточку
   задачи. Сырой транскрипт в дело не копируется; непривязанные turn игнорируются.
+  `session_id` и `turn_id` Codex передаёт хуку JSON-ом в stdin; подстановок вида
+  `${session_id}` в команде он не делает (до 2026-11-26 хук из-за них молча ничего
+  не записывал). На каждом Stop хук догоняет и прежние завершённые привязанные turn
+  этой сессии. Разовое дозаполнение: `python tools/case_audit/codex_stop.py --backfill`
+  (только пока rollout лежит в `~/.codex/sessions`). После изменения `hooks.json`
+  Codex заново просит разрешить хук.
 - Проектный `PreToolUse` hook в `.codex/hooks.json` (matcher `Bash`: Codex читает
   файлы через терминал) вызывает `tools/pre_anonymize/project_guard.py --runner codex`
   — страховку проектов анонимайзера. Как и `SessionStart`, после обновления его

@@ -20,6 +20,77 @@ CATALOG_PATH = store.ROOT / "references" / "corporate-decisions" / "llc.yaml"
 DECISION_ID_RE = re.compile(r"[a-z][a-z0-9_]*")
 TEXT_FIELDS = ("title", "organs_by_law", "majority_by_law", "confirmation", "sole_member")
 
+INPUT_SOURCES = ("group", "profile", "lawyer")
+PACKAGE_KINDS = ("document", "checklist")
+SIGNERS = ("participant", "eio", "new_eio")
+INPUT_FIELDS = frozenset({"key", "title", "required", "source_hint"})
+PACKAGE_FIELDS = frozenset({"doc_id", "title", "kind", "required", "condition", "norm", "signed_by", "term"})
+TERM_KINDS = ("working", "calendar")
+REQUISITE_KEYS = ("company_name", "company_ogrn", "company_inn", "company_kpp", "ceo_name", "ceo_inn",
+                  "participant_name", "participant_ogrn", "participant_inn", "participant_kpp",
+                  "participant_signatory", "participant_signatory_inn")
+
+
+def _validate_event_fields(item: dict) -> list[str]:
+    """inputs и package — необязательные поля позиции для подготовки документов по событию."""
+    errs: list[str] = []
+    inputs = item.get("inputs")
+    if inputs is not None:
+        if not isinstance(inputs, list):
+            return ["inputs должен быть списком"]
+        keys: set[str] = set()
+        for inp in inputs:
+            if not isinstance(inp, dict) or not DECISION_ID_RE.fullmatch(str(inp.get("key") or "")):
+                errs.append("inputs: key должен быть в snake_case латиницей")
+                continue
+            if set(inp) - INPUT_FIELDS:  # запятая без кавычек в flow-словаре YAML даёт лишние ключи
+                errs.append(f"inputs.{inp['key']}: неизвестные поля {sorted(set(inp) - INPUT_FIELDS)} — значение с запятой взять в кавычки")
+            if inp["key"] in keys:
+                errs.append(f"inputs: повторяющийся key {inp['key']}")
+            keys.add(inp["key"])
+            if schema._blank(inp.get("title")):
+                errs.append(f"inputs.{inp['key']}: title пуст")
+            if not isinstance(inp.get("required"), bool):
+                errs.append(f"inputs.{inp['key']}: required должен быть true или false")
+            if inp.get("source_hint") not in INPUT_SOURCES:
+                errs.append(f"inputs.{inp['key']}: source_hint должен быть одним из {INPUT_SOURCES}")
+            elif inp["source_hint"] == "group" and inp["key"] not in REQUISITE_KEYS:
+                errs.append(f"inputs.{inp['key']}: ключа нет в реестре группы ({', '.join(REQUISITE_KEYS)})")
+    package = item.get("package")
+    if package is not None:
+        if not isinstance(package, list):
+            return errs + ["package должен быть списком"]
+        ids: set[str] = set()
+        for doc in package:
+            if not isinstance(doc, dict) or not DECISION_ID_RE.fullmatch(str(doc.get("doc_id") or "")):
+                errs.append("package: doc_id должен быть в snake_case латиницей")
+                continue
+            did = doc["doc_id"]
+            if set(doc) - PACKAGE_FIELDS:
+                errs.append(f"package.{did}: неизвестные поля {sorted(set(doc) - PACKAGE_FIELDS)} — значение с запятой взять в кавычки")
+            if did in ids:
+                errs.append(f"package: повторяющийся doc_id {did}")
+            ids.add(did)
+            if schema._blank(doc.get("title")):
+                errs.append(f"package.{did}: title пуст")
+            if doc.get("kind") not in PACKAGE_KINDS:
+                errs.append(f"package.{did}: kind должен быть одним из {PACKAGE_KINDS}")
+            if doc.get("required") not in (True, "conditional"):
+                errs.append(f"package.{did}: required должен быть true или conditional")
+            elif doc["required"] == "conditional" and schema._blank(doc.get("condition")):
+                errs.append(f"package.{did}: для conditional нужен condition")
+            if doc.get("signed_by") is not None and doc["signed_by"] not in SIGNERS:
+                errs.append(f"package.{did}: signed_by должен быть одним из {SIGNERS}")
+            if doc.get("term") is not None and not _valid_term(doc["term"]):
+                errs.append(f"package.{did}: term должен быть {{days: целое > 0, kind: working|calendar}}")
+    return errs
+
+
+def _valid_term(term) -> bool:
+    """term — срок от даты подписания решения: {days: целое > 0, kind: working|calendar}."""
+    return (isinstance(term, dict) and set(term) == {"days", "kind"}
+            and type(term["days"]) is int and term["days"] > 0 and term["kind"] in TERM_KINDS)
+
 
 def read_catalog(path: Path = CATALOG_PATH) -> dict:
     if not path.is_file():
@@ -73,6 +144,7 @@ def _validate_item(item, index: int, seen: set[str]) -> list[str]:
                 add(f"norm_cards: несуществующая карточка {ref.get('card')}")
     if item.get("verified_at") is not None and not schema.is_iso_date(item.get("verified_at")):
         add("verified_at должен быть датой YYYY-MM-DD или пустым")
+    errs.extend(f"{label}: {e}" for e in _validate_event_fields(item))
     return errs
 
 
