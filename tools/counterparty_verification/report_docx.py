@@ -88,6 +88,7 @@ def _bullets(doc, items, *, empty="—"):
 
 
 def build_report(case_data: dict, out_path: str) -> str:
+    """Собрать DOCX «Лист проверки контрагента» по контракту schema.md. Возвращает путь."""
     if Document is None:
         raise ReportError(f"python-docx недоступен: {_IMPORT_ERR}")
     if not isinstance(case_data, dict):
@@ -109,7 +110,8 @@ def build_report(case_data: dict, out_path: str) -> str:
     for a in ("w:ascii", "w:hAnsi", "w:cs", "w:eastAsia"):
         rFonts.set(qn(a), FONT)
 
-    c = case_data.get("contragent", {}) or {}
+    # ключ «contragent» — старое имя, читается для совместимости (BL-026)
+    c = case_data.get("counterparty") or case_data.get("contragent") or {}
     _para(doc, "ЛИСТ ПРОВЕРКИ КОНТРАГЕНТА", bold=True, size=15,
           align=WD_ALIGN_PARAGRAPH.CENTER, space_after=10)
 
@@ -133,6 +135,7 @@ def build_report(case_data: dict, out_path: str) -> str:
     _heading(doc, "Таблица проверки")
     checks = case_data.get("checks", []) or []
     t = doc.add_table(rows=1 + len(checks), cols=3)
+    t.style = "Table Grid"  # рамки — таблицу проверки легче читать (BL-026)
     t.autofit = False
     widths = (Cm(5.0), Cm(9.0), Cm(3.0))
     for i, w in enumerate(widths):
@@ -164,6 +167,7 @@ def build_report(case_data: dict, out_path: str) -> str:
 
 
 def extract_docx_text(path: str) -> list[str]:
+    """Тексты абзацев DOCX (для selftest и сверки)."""
     with zipfile.ZipFile(path) as z:
         xml = z.read("word/document.xml")
     root = ET.fromstring(xml)
@@ -180,7 +184,7 @@ def selftest() -> int:
     from pathlib import Path
     ok = 0
     case = {
-        "contragent": {"name": 'ООО "Ромашка"', "ids": "ИНН 7700000000 / ОГРН 1147700000000",
+        "counterparty": {"name": 'ООО "Ромашка"', "ids": "ИНН 7700000000 / ОГРН 1147700000000",
                        "country": "РФ"},
         "check_date": "28.08.2026",
         "transaction": ["Поставка оборудования", "15 000 000 ₽", "Аванс 50% (7,5 млн ₽)"],

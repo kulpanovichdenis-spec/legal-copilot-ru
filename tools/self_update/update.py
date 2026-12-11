@@ -94,6 +94,11 @@ def install_deps(repo: Path) -> subprocess.CompletedProcess:
     )
 
 
+def head_sha(repo: Path) -> str:
+    r = git(["rev-parse", "HEAD"], repo)
+    return r.stdout.strip() if r.returncode == 0 else ""
+
+
 def run_smoke(repo: Path) -> subprocess.CompletedProcess:
     return subprocess.run(
         [sys.executable, "tests/doc_ingest_smoke.py"],
@@ -107,6 +112,9 @@ def main(argv=None) -> int:
     Подкоманды:
       check   — fetch + вывести dirty/ff/изменения/requirements
       apply   — pull_ff (+deps если нужно) + smoke + relink
+
+    Коды выхода: 0 — успех; 2 — база грязная; 3 — не быстрая перемотка;
+    4 — код обновлён, но обновление неполное (зависимости, smoke или висячие привязки).
     """
     ap = argparse.ArgumentParser(description="Обновление из GitHub")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -144,17 +152,30 @@ def main(argv=None) -> int:
             print("Не быстрая перемотка — apply отменён (нужен разбор вручную).")
             return 3
         changed = changed_vs_upstream(repo)
+        before = head_sha(repo)
         pull_ff(repo)
+        problems = []  # аудит R1-03: сбой шага не должен выглядеть как успешное обновление
         if requirements_touched(changed):
             r = install_deps(repo)
             print("Зависимости:", "ok" if r.returncode == 0 else "ОШИБКА")
+            if r.returncode != 0:
+                problems.append("зависимости не установились")
         smoke = run_smoke(repo)
         print("Smoke:", "PASS" if smoke.returncode == 0 else "FAIL")
+        if smoke.returncode != 0:
+            problems.append("smoke не прошёл")
         rep = relink()
         print(
             f"Перепривязка: skills {rep['skills']}, overrides {rep['overrides']}, "
             f"templates {rep['templates']}, висячих {len(rep['dangling'])}"
         )
+        if rep["dangling"]:
+            problems.append(f"висячих привязок: {len(rep['dangling'])}")
+        if problems:
+            print("ОБНОВЛЕНИЕ НЕПОЛНОЕ: " + "; ".join(problems) + ".")
+            if before:
+                print(f"Прежняя версия: {before} (откат — только с согласия юриста).")
+            return 4
         return 0
     return 0
 

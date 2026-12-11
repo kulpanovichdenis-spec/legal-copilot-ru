@@ -7,7 +7,7 @@
 
 ## Домены
 
-- `profile/knowledge/products/` — продукты: навигатор `cards/<продукт>.md` (генерируется `tools/product_knowledge`, руками — frontmatter и «Общая информация»), карточки документов `cards/docs/<продукт>/<документ>.md`, реестр рекламных клеймов `claims/` (навигатор `claims/<продукт>.md`, карточки `claims/items/CL-NNNN.md`, `audit.jsonl`, `approvals.yaml`). Потребители: `skills/fas-ad-practice-search`, `skills/ad-claims-registry`; правила реестра — `references/ad-claims-registry-usage.md`.
+- `profile/knowledge/products/` — продукты: навигатор `cards/<продукт>.md` (генерируется `tools/product_knowledge`, руками — frontmatter и «Общая информация»), карточки документов `cards/docs/<продукт>/<документ>.md`, реестр рекламных клеймов `claims/` (навигатор `claims/<продукт>.md`, карточки `claims/items/CL-<номер>.md`, `audit.jsonl`, `approvals.yaml`). Потребители: `skills/fas-ad-practice-search`, `skills/ad-claims-registry`; правила реестра — `references/ad-claims-registry-usage.md`.
 - `profile/knowledge/corporate/` — корпоративные документы конкретного лица
   (устав, доверенности, полномочия подписантов, ЕИО, структура). Потребитель:
   `skills/charter-review` (правила компании из устава, подпапка `entities/`)

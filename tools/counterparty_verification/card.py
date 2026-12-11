@@ -57,6 +57,7 @@ def validate(data: dict) -> list[str]:
 
 
 def build_card(data: dict, out_path: str) -> str:
+    """Собрать итоговую карточку контрагента в out_path; при ошибках валидации — исключение. Возвращает путь."""
     problems = validate(data)
     if problems:
         raise CardError("карточка невалидна: " + "; ".join(problems))

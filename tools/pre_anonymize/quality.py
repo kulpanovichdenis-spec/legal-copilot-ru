@@ -64,8 +64,24 @@ def _lines(text: str, pattern: re.Pattern[str], limit: int = 5) -> list[int]:
     return out
 
 
-def quality_report(anon_text: str) -> dict:
-    """Счётчики остатков и ложных замен + вердикт. Значения не возвращаются."""
+def fio_forms(mapping: dict[str, str]) -> dict[str, int]:
+    """Число склеенных падежных форм на метку ФИО по словарю «оригинал → метка».
+    Возвращает только номера меток и счётчики, без значений (BL-042)."""
+    out: Counter[str] = Counter()
+    for placeholder in mapping.values():
+        m = _FIO_PH.fullmatch(placeholder)
+        if m:
+            out[m.group(1)] += 1
+    return dict(out)
+
+
+def quality_report(anon_text: str, forms: dict[str, int] | None = None) -> dict:
+    """Счётчики остатков и ложных замен + вердикт. Значения не возвращаются.
+
+    forms — число склеенных падежных форм на метку ФИО (`fio_forms`): одна метка
+    человека в N падежах встречается чаще, поэтому порог повторов для неё
+    поднимается на N − 1 (BL-042)."""
+    forms = forms or {}
     leaks: dict[str, int] = {}
     leak_lines: dict[str, list[int]] = {}
     for key, pat in _LEAK_DETECTORS.items():
@@ -80,7 +96,8 @@ def quality_report(anon_text: str) -> dict:
             leak_lines[key] = _lines(anon_text, pat)
 
     fio_counts = Counter(_FIO_PH.findall(anon_text))
-    repeated = sorted(i for i, c in fio_counts.items() if c >= FIO_REPEAT_THRESHOLD)
+    repeated = sorted(i for i, c in fio_counts.items()
+                      if c >= FIO_REPEAT_THRESHOLD + max(forms.get(i, 1), 1) - 1)
     in_quotes = len(_FIO_IN_QUOTES.findall(anon_text))
     false_positives: dict[str, int] = {}
     if in_quotes:

@@ -1,15 +1,15 @@
 ---
 name: business-communication
-description: Используется, когда юристу нужно донести результат работы Legal до бизнеса — презентация для руководства или правления, обучение сотрудников, отчёт Legal, записка на управленческое решение, коммуникация нового порядка, срочное информирование об инциденте («сделай презентацию для бизнеса», «объясни маркетингу», «подготовь обучение», «отчёт Legal за квартал», «брифинг для CEO»). Готовит content model, storyline и черновики PPTX / DOCX / HTML из одного источника с меткой черновика. Не финализирует и не показывает бизнесу сам. Не используется для правового заключения (legal-opinion), документов в суд, госорган или контрагенту (procedural-document-drafter, gov-response, counterparty-letter) и проверки рекламного креатива (fas-ad-practice-search) — их результаты служат входом.
+description: Используется, когда юристу нужно донести результат работы Legal до бизнеса — презентация для руководства, обучение сотрудников, отчёт Legal, записка на решение, новый порядок, срочное информирование («презентация для бизнеса», «подготовь обучение», «брифинг для CEO», «презентация с озвучкой», «видео для самостоятельного просмотра», «письмо коллегам со ссылкой»). Даёт черновики PPTX / DOCX / HTML из одного content model, по запросу — анимированную колоду, озвучку, видео и сопроводительное письмо в фирменном стиле из профиля. Не финализирует и не рассылает сам. Не для правового заключения, документов в суд, госорган или контрагенту и проверки рекламы (legal-opinion, procedural-document-drafter, gov-response, counterparty-letter, fas-ad-practice-search) — их результаты служат входом.
 ---
 
 # Business Communication
 
-**Архитектура:** sequential + domain-intelligence, High freedom для суждения (intake, business question, storyline) и Low freedom для механики: content model, валидация и рендер PPTX / DOCX / HTML — код `tools/business_comm/comm.py`. Индекс-роутер к карточкам режимов `references/business-communication-cards/`; методика — `references/business-communication-method.md`; поля — `tools/business_comm/schema.md`. Ничего из этого не дублируется здесь.
+**Архитектура:** sequential + domain-intelligence, High freedom для суждения (intake, business question, storyline) и Low freedom для механики: content model, валидация и рендер PPTX / DOCX / HTML — код `tools/business_comm/comm.py`. Индекс-роутер к карточкам режимов `references/business-communication-cards/`; медиапакет (колода, озвучка, видео, письмо) — карточка `references/business-communication-cards/09-media-package.md` и код `tools/business_comm/media/media.py`; методика — `references/business-communication-method.md`; поля — `tools/business_comm/schema.md`. Ничего из этого не дублируется здесь.
 
 ## Назначение
 
-Перевести правовое знание и результат работы Legal в продукт, после которого бизнес понимает ситуацию и знает, что решить или сделать: `legal content → business question → business meaning → decision / action / behavior → communication product`.
+Перевести правовое знание и результат работы Legal в продукт, после которого бизнес понимает ситуацию и знает, что решить или сделать: `legal content → business question → business meaning → decision / action / behavior → communication product`. Право по умолчанию — РФ; материал по иной юрисдикции помечается на титуле колоды и в письме, нормы такой юрисдикции проверяются по её корпусу.
 
 ## Принципы
 
@@ -18,7 +18,7 @@ description: Используется, когда юристу нужно дон
 3. Спрашивать только недостающее: сначала прочитать материалы, интервью короткими блоками (метод §3).
 4. Не выдумывать эффект: у каждой суммы `value_class`; `exposure` — не экономия; activity-метрики не ведут отчёт (метод §7).
 5. Правовая часть — из проверенного источника или готового результата профильного skill; тезис без источника — маркер; тип источника назван честно (метод §8, `references/source-hierarchy.md`).
-6. Один content model — все форматы; рендер только через `tools/business_comm/comm.py` после валидации без ошибок (метод §6, §14).
+6. Один content model — все форматы; рендер только через `tools/business_comm/comm.py` после валидации без ошибок (метод §6, §14); колода, озвучка, видео и письмо — из того же содержания через `tools/business_comm/media/media.py`, стиль — только из темы профиля или нейтральной (карточка 09 §1).
 7. Черновик для юриста: три чекпоинта, метка «ЧЕРНОВИК», конфиденциальность внутренних кейсов, ничего не показывается бизнесу без юриста (метод §12, §13).
 
 ## Когда использовать
@@ -29,7 +29,8 @@ description: Используется, когда юристу нужно дон
 - «записка на решение», «варианты для руководства», «go / no-go»;
 - «новый порядок / политика — как донести», «разослать сотрудникам»;
 - «срочно проинформировать руководство» об проверке, иске, инциденте;
-- «переведи это заключение / анализ на язык бизнеса».
+- «переведи это заключение / анализ на язык бизнеса»;
+- «интерактивная / анимированная презентация», «с озвучкой», «видео, чтобы посмотрели сами», «письмо коллегам со ссылкой на видео» → после основного пакета медиапакет по карточке 09.
 
 ## Когда не использовать
 
@@ -53,6 +54,8 @@ description: Используется, когда юристу нужно дон
 | что делать прямо сейчас | INCIDENT | `references/business-communication-cards/06-incident.md` |
 
 Аудитория — не режим: всегда `references/business-communication-cards/08-audience.md`.
+
+Формат выхода — тоже не режим: интерактивная колода, озвучка, видео и сопроводительное письмо → `references/business-communication-cards/09-media-package.md` (открывать, только когда юрист их просит).
 
 Режимы этой таблицы описывают **содержание коммуникационного продукта** и не подставляются в
 поле `business_writing.v1.mode`. Общий writing-check применяется только когда конкретный
@@ -89,9 +92,11 @@ handout/email/note, если такой файл действительно со
 
 **Шаг 8 — Проверка и отчёт.** Открыть результат (для PPTX — растр слайдов, для DOCX — извлечённый текст) и сверить с storyline и `references/business-legal-writing.md`. В бизнес-копии служебный marker преобразован в понятную развилку, допущение, вопрос или source-status note; в `sources.md`/support-файле исходный marker и trace сохранены. Перечислить юристу файлы, маркеры и открытые допущения; обновить `case-context.md`, если есть дело.
 
+**Шаг 9 — Медиапакет (по запросу).** Интерактивная колода → QA по кадрам → озвучка → видео → сопроводительное письмо по `references/business-communication-cards/09-media-package.md`; каждый шаг — по команде юриста. Колода проверяется `media.py deck check` без ошибок; озвучка — `voice status` без устаревших клипов перед видео; длительность в письме — из файла видео; письмо только сохраняется в `.msg`, отправляет юрист.
+
 ## Куда сохранять
 
-`workflow/<подпапка>/<YYYY-MM-DD>_<slug>/` — `content_model.yaml`, `storyline.md`, `sources.md` (технические) и `.pptx` / `_handout.docx` / `.html` (для юриста). PPTX и HTML — утверждённое исключение из правила «.docx для человека» (CLAUDE.md, «Формат результата»). В worktree-сессии — основной `workflow/` по абсолютному пути.
+`workflow/<подпапка>/<YYYY-MM-DD>_<slug>/` — `content_model.yaml`, `storyline.md`, `sources.md` (технические) и `.pptx` / `_handout.docx` / `.html` (для юриста). PPTX и HTML — утверждённое исключение из правила «.docx для человека» (CLAUDE.md, «Формат результата»). Медиапакет — в той же папке: колода `index.html` с `assets/`, `slides/` и PDF, `media/` (тексты и клипы озвучки), видео `.mp4`, `рассылка/` (`.msg` и превью); docx текстов озвучки — для правок юриста. В worktree-сессии — основной `workflow/` по абсолютному пути.
 
 ## Что запрещено
 
@@ -99,7 +104,9 @@ handout/email/note, если такой файл действительно со
 - Подавать `exposure` или `estimated` как экономию; вести отчёт activity-метриками.
 - Строить основную часть как пересказ закона; прятать вывод в конце; ставить темы вместо выводов.
 - Создавать PPTX / DOCX / HTML в обход `tools/business_comm/comm.py` или при ошибках валидации.
-- Показывать внутренние кейсы без подтверждённого статуса конфиденциальности; публиковать HTML как Artifact.
+- Показывать внутренние кейсы без подтверждённого статуса конфиденциальности; публиковать HTML как Artifact; выкладывать колоду или видео на внешние хостинги.
+- Передавать текст, голос или лицо юриста во внешний сервис озвучки / аватара без явного согласия юриста; отправлять письмо самому (только сохранить `.msg`).
+- Зашивать фирменный стиль конкретной компании в skill или `tools/`: он живёт в `profile/knowledge/brand/theme.yaml`.
 - Маркировать результат «финальным / готовым к показу».
 
 ## Связанные файлы
@@ -108,6 +115,7 @@ handout/email/note, если такой файл действительно со
 - `references/business-legal-writing.md` — общий reader-facing метод: answer-first, uncertainty, action ownership, risk communication и mode-specific final check.
 - `references/business-communication-cards/` — 6 режимов, шаблоны обучения, аудитория.
 - `tools/business_comm/schema.md` — content model; `tools/business_comm/comm.py` — проверка и рендер.
+- `references/business-communication-cards/09-media-package.md` — медиапакет; `tools/business_comm/media/README.md` — команды колоды, озвучки, видео, письма и формат темы. Бланки `.docx` — отдельный слой `tools/brand_kit` (`brand.yaml`), граница описана в карточке 09 §1.
 - `tools/business_writing/README.md` — границы `business_writing.v1` и read-only final checker.
 - `references/source-hierarchy.md`, `references/citation-rules.md` — источники и маркеры.
 - `references/house-style.md` — стиль для бизнеса; `references/anonymization-procedure.md` — обезличивание примеров.

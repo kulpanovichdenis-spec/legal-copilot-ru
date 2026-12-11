@@ -32,7 +32,7 @@ from project_layout import (  # noqa: E402,F401  (реэкспорт для watc
     AGENT_FILES, ANALYTIC, ANON_SUFFIX, DRAFTS, NOT_PROCESSED, ORIGINALS, READY,
     SERVICE, STATE_FILE, SUPPORTED, is_agent_file, is_project_name,
 )
-from quality import quality_report  # noqa: E402
+from quality import fio_forms, quality_report  # noqa: E402
 
 STATE_VERSION = 1
 # Метка движка: [КОМПАНИЯ_1], [ИНН_ЮЛ_1_10цифр] (тот же вид, что quality._PH).
@@ -211,7 +211,7 @@ def process_original(project: Path, path: Path, profile: str) -> dict:
                                    document + path.suffix.lower()))
         return {"status": "failed", "document": document, "anon": None, "verdict": None}
     return {"status": "processed", "document": document, "anon": anon_name,
-            "verdict": quality_report(masked)["verdict"]}
+            "verdict": quality_report(masked, fio_forms(engine.mapping()))["verdict"]}
 
 
 def reject_unsupported(project: Path, path: Path) -> str | None:

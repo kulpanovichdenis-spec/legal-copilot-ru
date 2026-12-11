@@ -23,7 +23,7 @@ Stage C воронки анализа дела. Поверх разложенн�
 - Один правовой вопрос → `legal-opinion`.
 - Иск, отзыв, ходатайство, жалоба → `procedural-document-drafter`.
 - Критика готового документа или позиции → `position-critic`.
-- Библиотека прошлых дел → `case-knowledge-builder`.
+- Опыт похожих прошлых дел → `case-knowledge-builder`.
 
 ## Принципы
 

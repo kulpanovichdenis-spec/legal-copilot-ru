@@ -1,7 +1,7 @@
 """Обезличенный фрагмент «чужой формы» договора для проверки apply_ops.ps1.
 
 Содержит то, на чём ломался ручной редлайн: заголовки жирным, абзац с ведущим пробелом,
-нумерованный список (ListString), ячейку таблицы и одно чужое исправление (автор «Контрагент»),
+нумерованный список (ListString), ячейку таблицы, пункты с ручным номером другого формата (BL-050) и одно чужое исправление (автор «Контрагент»),
 которое редлайн не должен принять. Реальных данных нет.
 
 Запуск: python tools/docx_redline/example/make_sample.py <выход.docx>
@@ -10,6 +10,7 @@ import sys
 
 from docx import Document
 from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.shared import Pt, RGBColor
 from docx.oxml import OxmlElement
 from docx.oxml.ns import qn
 
@@ -26,6 +27,18 @@ def _foreign_insertion(paragraph, text, author="Контрагент"):
     run.append(t)
     ins.append(run)
     paragraph._p.append(ins)
+
+
+def _manual_point(doc, number, text):
+    """Пункт с ручным номером: номер 8,5 пт серым, табуляция, текст 11 пт (как в формах, где ломалась вставка)."""
+    para = doc.add_paragraph()
+    num = para.add_run(number)
+    num.font.size = Pt(8.5)
+    num.font.color.rgb = RGBColor(0x80, 0x80, 0x80)
+    para.add_run("	")
+    body = para.add_run(text)
+    body.font.size = Pt(11)
+    return para
 
 
 def build(path):
@@ -69,6 +82,9 @@ def build(path):
     table.cell(0, 0).paragraphs[0].add_run("Поставщик: [НАИМЕНОВАНИЕ]")
     table.cell(0, 1).paragraphs[0].add_run("Покупатель:").bold = True
     doc.add_paragraph("Приложение: спецификация.")                                            # 16
+    doc.add_paragraph().add_run("4. ПРОЧИЕ УСЛОВИЯ").bold = True                            # 17
+    _manual_point(doc, "4.1.", "Уведомления направляются по адресам Сторон.")                  # 18
+    _manual_point(doc, "4.2.", "Старый текст пункта.")                                         # 19
     doc.save(path)
 
 

@@ -54,6 +54,7 @@ def _red_flags(card: dict) -> list[dict]:
 
 
 def extract(response: dict, *, today: dt.date | None = None) -> dict:
+    """Извлечь из ответа реестра (DaData) поля карточки и объективные red-flag флаги. Флаги — вход для суждения, не вердикт."""
     today = today or dt.date.today()
     if not isinstance(response, dict):
         raise RegistryError("ответ DaData должен быть dict")

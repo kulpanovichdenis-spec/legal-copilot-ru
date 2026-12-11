@@ -4,10 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+import ssl
 from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+import truststore
 
 from ..config import ConfigurationError, ProviderConnection
 from ..models import ProviderDescriptor, ProviderHealth
@@ -109,7 +111,14 @@ class TavilyAdapter(ProviderAdapter):
         api_key = self.connection.secret("api_key")
         if not api_key:
             raise ConfigurationError("Tavily API key is not configured")
-        with httpx.Client(timeout=self.timeout_seconds, transport=self.transport, follow_redirects=False) as client:
+        # Системное хранилище Windows: корпоративная проверка TLS подменяет
+        # сертификаты, и certifi их не знает (как в dadata/remote_legal_mcp).
+        with httpx.Client(
+            timeout=self.timeout_seconds,
+            transport=self.transport,
+            follow_redirects=False,
+            verify=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
+        ) as client:
             response = client.request(
                 method,
                 f"{self._base_url()}{path}",

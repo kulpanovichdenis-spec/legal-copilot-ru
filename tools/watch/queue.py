@@ -5,8 +5,13 @@ import hashlib
 import json
 import os
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
+
+# Блокировка старше этого срока без карточки — след оборванной постановки (аудит R1-02):
+# снимается, иначе документ больше никогда не встанет в очередь.
+STALE_LOCK_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -74,7 +79,12 @@ class QueueStore:
         try:
             descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         except FileExistsError:
-            return EnqueueResult(task_id, target, False)
+            if not self._drop_stale_lock(lock, target):
+                return EnqueueResult(task_id, target, False)
+            try:
+                descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            except FileExistsError:
+                return EnqueueResult(task_id, target, False)
         os.close(descriptor)
         try:
             if target.exists():
@@ -97,6 +107,58 @@ class QueueStore:
                 lock.unlink()
             except FileNotFoundError:
                 pass
+
+    def _drop_stale_lock(self, lock: Path, target: Path) -> bool:
+        """Снять зависшую блокировку: карточки нет, а блокировка старше STALE_LOCK_SECONDS."""
+        if target.exists():
+            return False
+        try:
+            age = time.time() - lock.stat().st_mtime
+        except FileNotFoundError:
+            return True  # блокировку уже сняли — можно пробовать снова
+        if age < STALE_LOCK_SECONDS:
+            return False  # другой процесс, вероятно, пишет карточку прямо сейчас
+        try:
+            lock.unlink()
+        except FileNotFoundError:
+            pass
+        self._log_recovery(lock.name, age)
+        return True
+
+    def _log_recovery(self, lock_name: str, age: float) -> None:
+        line = json.dumps({"at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                           "event": "stale_lock_removed", "lock": lock_name, "age_s": int(age)},
+                          ensure_ascii=False)
+        with (self.root / "_recovery.log").open("a", encoding="utf-8") as stream:
+            stream.write(line + "\n")
+
+    def broken(self) -> list[Path]:
+        """Карточки, которые не читаются как JSON: показываются в сводке, а не пропадают молча."""
+        if not self.root.exists():
+            return []
+        out = []
+        for path in sorted(self.root.glob("*.json")):
+            try:
+                json.loads(path.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                out.append(path)
+        return out
+
+    def stale_locks(self) -> list[Path]:
+        """Блокировки без карточки старше STALE_LOCK_SECONDS — следы оборванной постановки."""
+        if not self.root.exists():
+            return []
+        now = time.time()
+        out = []
+        for lock in sorted(self.root.glob(".*.lock")):
+            task_id = lock.name[1:-len(".lock")]
+            try:
+                old = now - lock.stat().st_mtime >= STALE_LOCK_SECONDS
+            except FileNotFoundError:
+                continue
+            if old and not (self.root / f"{task_id}.json").exists():
+                out.append(lock)
+        return out
 
     def cards(self, *, status: str | None = None) -> list[dict]:
         if not self.root.exists():
@@ -128,8 +190,15 @@ class QueueStore:
 
     def session_summary(self) -> str:
         pending = self.cards(status="pending")
+        problems = []
+        if self.broken():
+            problems.append(f"повреждённых карточек: {len(self.broken())}")
+        if self.stale_locks():
+            problems.append(f"оборванных постановок: {len(self.stale_locks())} "
+                            "(блокировка снимется при следующей попытке поставить документ)")
+        warn = (" Внимание: " + "; ".join(problems) + ".") if problems else ""
         if not pending:
-            return ""
+            return ("Единая очередь входящих:" + warn) if warn else ""
         counts: dict[str, int] = {}
         for card in pending:
             channel = str(card.get("channel") or "unknown")
@@ -139,4 +208,5 @@ class QueueStore:
             f"Единая очередь входящих: {len(pending)} pending ({parts}). "
             "Сводка не содержит имён и текста документов. Для просмотра карточек: "
             "python -m tools.watch.queue_cli list. DD dataroom в эту очередь не входит."
+            + warn
         )

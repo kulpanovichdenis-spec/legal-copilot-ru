@@ -203,12 +203,17 @@ def approve_creative(root, case: str, creative: str, by: str) -> None:
     case, creative = _ref(case), _ref(creative)
     _guard_str(case, creative)
     rows = _approvals(root)
-    if not any(_ref(r["case"]) == case and _ref(r["creative"]) == creative for r in rows):
+    # Версия креатива = дело + название + время утверждения (решение юриста 2026-12-11, аудит R1-04).
+    # Повторное утверждение под тем же названием обновляет время: кандидаты, записанные до него, проходят.
+    row = next((r for r in rows if _ref(r["case"]) == case and _ref(r["creative"]) == creative), None)
+    if row is None:
         rows.append({"case": case, "creative": creative, "approved_at": _now(), "by": by})
-        p = _approvals_path(root)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        p.write_text(yaml.safe_dump(rows, allow_unicode=True, sort_keys=False), encoding="utf-8")
-    audit(root, "approve-creative", case=case, creative=creative, by=by)
+    else:
+        row.update({"approved_at": _now(), "by": by})
+    p = _approvals_path(root)
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(yaml.safe_dump(rows, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    audit(root, "approve-creative", case=case, creative=creative, by=by, reapproved=row is not None)
 
 
 def _require_by(by: str) -> str:
@@ -249,7 +254,7 @@ def confirm(root, ids: list[str], by: str, fields: dict | None = None,
     if extra:
         raise ProductKnowledgeError(f"fields: допустимы только {RISK_FIELDS}, лишние: {', '.join(extra)}")
     allc = load_all(root)
-    approved = {(_ref(r["case"]), _ref(r["creative"])) for r in _approvals(root)}
+    approved = {(_ref(r["case"]), _ref(r["creative"])): str(r.get("approved_at") or "") for r in _approvals(root)}
     staged = []
     for cid in ids:
         if cid not in allc:
@@ -260,6 +265,12 @@ def confirm(root, ids: list[str], by: str, fields: dict | None = None,
         if (_ref(meta["case"]), _ref(meta["creative"])) not in approved:
             raise ProductKnowledgeError(
                 f"{cid}: креатив «{meta['creative']}» в деле «{meta['case']}» не отмечен как утверждённый")
+        approved_at = approved[(_ref(meta["case"]), _ref(meta["creative"]))]
+        if approved_at and str(meta.get("created_at") or "") > approved_at:
+            raise ProductKnowledgeError(
+                f"{cid}: кандидат записан {meta.get('created_at')}, после утверждения креатива «{meta['creative']}» "
+                f"({approved_at}) — возможно, это другая версия. Уточнить у юриста; если эта версия утверждена — "
+                "повторить approve-creative")
         if fields and meta["kind"] != "accepted_risk":
             raise ProductKnowledgeError(
                 f"{cid}: --accepted-by/--accepted-at допустимы только для accepted_risk, тип {meta['kind']}")

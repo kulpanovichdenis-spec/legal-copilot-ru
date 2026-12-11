@@ -86,7 +86,7 @@ search_doctrine(query="аренда", limit=10)
 | `find_by_act_number(act_number)` | Точный поиск по реквизиту ("61-ФЗ") |
 | `get_document(document_id)` | Метаданные документа: статус, источник, даты |
 | `get_document_outline(document_id)` | Структура (главы, статьи) без полного текста |
-| `get_legal_text(document_id, article)` | **Snapshot-текст** документа или статьи из локальной SQLite. Если нужна статья, передавать `article="24"` / `article="24.1"`. Это не live-подтверждение действующей редакции; учитывать snapshot freshness |
+| `get_legal_text(document_id, article)` | **Snapshot-текст** документа или статьи из локальной SQLite. Если нужна статья, передавать `article="24"` / `article="24.1"`. Это не live-подтверждение действующей редакции; учитывать snapshot freshness. `text_status: preview_only` — в базе только начало акта (полный текст во внешнем хранилище, которого нет): текст не цитировать как полный, открыть акт в К+ или на pravo.gov.ru |
 | `pravo_resolve_act(act_number, act_date)` → `pravo_get_document(nd)` | Локальный direct adapter к `pravo.gov.ru`: точное разрешение акта и bounded official text с URL/hash/provenance |
 | `get_official_document` / `get_official_article` | Совместимые aliases direct pravo-provider; использовать как verification только если `route_norm_verification(..., probe=true)` вернул этот provider с `usable_now: true` |
 | `check_norm_reference(reference_text)` | Разбор ссылки на норму и проверка через реестр федеральных актов; предупреждения вместо догадок |

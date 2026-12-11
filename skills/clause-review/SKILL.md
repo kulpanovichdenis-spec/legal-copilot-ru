@@ -27,7 +27,7 @@ Skill даёт компактный анализ **одного пункта д�
 ## Принципы
 
 1. Источники до позиции — `references/skill-shared-steps.md`. Норму подтверждать через `route_norm_verification(..., probe=true)` только по маршруту `usable_now: true`.
-2. Анализ строится по `references/contract-playbook.md` и реестру `skills/clause-library/SKILL.md`.
+2. Анализ строится по `references/contract-playbook.md` (включая карточки договорного плейбука по шагу 0.1a) и реестру `skills/clause-library/SKILL.md`.
 3. Уровни риска — строго по `references/risk-scale.md` (раздел про clause-level, машиночитаемые значения).
 4. Формат ответа — один JSON по `references/clause-review-response-schema.md`, без текста вне JSON и без вывода о договоре в целом.
 5. Цитировать только проверенные нормы и практику по `references/citation-rules.md`; при сомнении или зависимости от соседних пунктов вернуть `needMoreContext: true`, заполнить `contextNeeded` и поставить маркер в `lawyerNote`.
@@ -149,12 +149,14 @@ Skill даёт компактный анализ **одного пункта д�
 1. Прочитать `text`.
 2. Определить `clauseType` по словарю.
 3. Сверить с реестром клауз (личный слой профиля `profile/knowledge/clauses/`, см. раздел «Использование реестра клауз»): есть ли одобренная формулировка этого типа клаузы — если да, использовать как базу для `proposedWording`.
-4. Применить чек-листы из `references/contract-playbook.md` (для соответствующего раздела — общие проверки, red flags, fallback-позиции).
-5. Определить `riskLevel` по `references/risk-scale.md`.
-6. Сформулировать `issue`, `recommendation`, `proposedWording`, `counterpartyComment`.
-7. Оценить, достаточно ли данных. При сомнении — `needMoreContext: true` + конкретный перечень в `contextNeeded`.
-8. Положить в `lawyerNote` всё, что требует проверки / стратегического решения.
-9. Вернуть **только JSON**.
+4. **Карточка плейбука.** Если известен `contractType` — `python tools/contract_playbook/cards.py find <тип>` → `show <карточка> --section "Проверка договора"`: что нельзя изменить и ловушки для нашей стороны применительно к этому пункту. Если пункт об общем институте (неустойка и ответственность, обеспечение, расторжение и отказ, уступка, заключение) — тот же раздел карточки общей части (`cards.py find <институт>`). Разделы называть по имени, карточки целиком не читать; Python недоступен — найти карточку по `references/contract-playbook-cards/INDEX.md` и открыть только нужный раздел. Нет карточки — без неё. Нормы из карточки цитировать только после проверки (принцип 1).
+5. Применить чек-листы из `references/contract-playbook.md` (для соответствующего раздела — общие проверки, red flags, fallback-позиции).
+5a. **Позиции компании** — `references/skill-shared-steps.md`, «Позиции компании»: статус пункта по позиции и связанные межпунктовые проверки.
+6. Определить `riskLevel` по `references/risk-scale.md`.
+7. Сформулировать `issue`, `recommendation`, `proposedWording`, `counterpartyComment`.
+8. Оценить, достаточно ли данных. При сомнении — `needMoreContext: true` + конкретный перечень в `contextNeeded`.
+9. Положить в `lawyerNote` всё, что требует проверки / стратегического решения.
+10. Вернуть **только JSON**.
 
 ## Использование реестра клауз (личный слой профиля)
 
@@ -216,6 +218,7 @@ Skill даёт компактный анализ **одного пункта д�
 ## Связанные файлы
 
 - `references/contract-playbook.md` — общие правила анализа.
+- `references/contract-playbook-cards/` + `tools/contract_playbook/cards.py` — карточки договорного плейбука v1, чтение по разделам.
 - `skills/clause-library/SKILL.md` — реестр одобренных клауз (источник `proposedWording`; из личного слоя профиля `profile/knowledge/clauses/`, Glob+Read).
 - `references/risk-scale.md` — шкала уровней риска (включая enum-значения для `riskLevel`).
 - `references/clause-review-response-schema.md` — формальная JSON-схема ответа.

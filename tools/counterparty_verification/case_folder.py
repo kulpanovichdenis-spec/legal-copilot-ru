@@ -22,6 +22,7 @@ DEFAULT_DOSSIER_SUBDIR = "_counterparty"
 
 
 def dossier_subdir() -> str:
+    """Имя подпапки досье в workflow/ (переменная CV_DOSSIER_DIR или значение по умолчанию)."""
     return os.environ.get("CV_DOSSIER_DIR", "").strip() or DEFAULT_DOSSIER_SUBDIR
 
 
@@ -84,6 +85,7 @@ class CaseFolderError(Exception):
 
 
 def sanitize_name(name: str) -> str:
+    """Наименование контрагента, пригодное для имени папки/файла Windows; пустое — ошибка."""
     if not name or not name.strip():
         raise CaseFolderError("пустое наименование контрагента")
     s = _QUOTES_RE.sub(" ", name.strip())
@@ -96,10 +98,12 @@ def sanitize_name(name: str) -> str:
 
 
 def build_folder_name(name: str, date: dt.date) -> str:
+    """Имя папки досье: «ГГГГ.ММ.ДД_<наименование>»."""
     return f"{date:%Y.%m.%d}_{sanitize_name(name)}"
 
 
 def file_name(name: str, date: dt.date, doc_type: str, ext: str) -> str:
+    """Имя файла досье: «ГГГГ.ММ.ДД_<наименование>_<тип документа>.<ext>»."""
     return f"{date:%Y.%m.%d}_{sanitize_name(name)}_{sanitize_name(doc_type)}.{ext.lstrip('.')}"
 
 
@@ -123,6 +127,7 @@ def _default_base() -> Path:
 
 
 def create_case(name, *, date=None, base=None, continue_same=False) -> dict:
+    """Создать папку досье с подпапками (или продолжить существующую при continue_same). Возвращает описание дела: пути и подпапки."""
     date = date or dt.date.today()
     base = Path(base) if base is not None else _default_base()
     base.mkdir(parents=True, exist_ok=True)
@@ -151,6 +156,7 @@ def create_case(name, *, date=None, base=None, continue_same=False) -> dict:
 
 
 def ensure_subfolder(case: dict, key: str) -> str:
+    """Путь к подпапке досье по ключу из SUBFOLDERS; создаёт её при отсутствии."""
     if key not in SUBFOLDERS:
         raise CaseFolderError(f"неизвестная подпапка: {key}")
     p = Path(case["subfolders"][key])

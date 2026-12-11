@@ -123,7 +123,7 @@ def process_file(
         log_to(log_path, "SKIP (файл ещё пишется)")
         return "waiting"
     try:
-        anon, _mapping = prep.prepare(path, profile, ready_dir)
+        anon, map_path = prep.prepare(path, profile, ready_dir)
         target = unique_target(originals_dir, path.name)
         shutil.move(str(path), str(target))
         # Автопроверка обезличивания: отчёт (без значений) рядом с .anon.md —
@@ -132,7 +132,8 @@ def process_file(
         try:
             import json
             from quality import quality_report
-            report = quality_report(anon.read_text(encoding="utf-8", errors="replace"))
+            forms = json.loads(map_path.read_text(encoding="utf-8")).get("fio_forms")
+            report = quality_report(anon.read_text(encoding="utf-8", errors="replace"), forms)
             verdict = report["verdict"]
             anon.with_name(anon.name.replace(".anon.md", ".quality.json")).write_text(
                 json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")

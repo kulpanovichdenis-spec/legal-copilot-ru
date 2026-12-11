@@ -837,6 +837,21 @@ class BilingualDoc(ContractDoc):
         _fmt(h, before=14, after=4, line=1.0, keep_next=True)
         return self.parties(left_lines, right_lines)
 
+    def single_signature(self, left_lines: list[str], right_lines: list[str],
+                         line: str = "______________________"):
+        """Один подписант (письмо, претензия): текст блока подписи на двух языках в две колонки,
+        под ним одна линия подписи на всю ширину по центру (document-formatting.md 6.5)."""
+        t = self.signatures(left_lines, right_lines)
+        row = t.add_row()
+        _row_flag(row, "w:cantSplit")
+        cell = row.cells[0].merge(row.cells[1])
+        _borders(cell)
+        _margins(cell, top=90, side=120, bottom=90)
+        p = cell.paragraphs[0]
+        _fmt(p, after=1, line=1.05, align=WD_ALIGN_PARAGRAPH.CENTER)
+        _rich(p, line, size=self.p["body_pt"])
+        return t
+
 
 # ---------- профиль аналитической заметки ----------
 

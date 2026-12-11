@@ -123,9 +123,11 @@ def convert(path: str | Path) -> dict:
     except BaseException as exc:
         # markitdown наследует свои исключения (UnsupportedFormatException и др.)
         # от BaseException — их не ловит ни один `except Exception`, и один
-        # неподдерживаемый файл (.doc) ронял весь единый watcher. Обычные
-        # исключения и KeyboardInterrupt/SystemExit пробрасываются как есть.
-        if isinstance(exc, Exception) or not type(exc).__module__.startswith("markitdown"):
+        # неподдерживаемый файл (.doc) ронял весь единый watcher. С markitdown
+        # 0.1.10 они наследуют Exception, поэтому признак — модуль исключения,
+        # а не его базовый класс. Чужие исключения и KeyboardInterrupt/SystemExit
+        # пробрасываются как есть.
+        if not type(exc).__module__.startswith("markitdown"):
             raise
         raise ValueError(
             f"markitdown не смог конвертировать {p.name}: {type(exc).__name__}: {exc}"

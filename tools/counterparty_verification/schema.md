@@ -24,7 +24,7 @@
 
 ```json
 {
-  "contragent": {"name": "...", "ids": "ИНН.../ОГРН...", "country": "РФ"},
+  "counterparty": {"name": "...", "ids": "ИНН.../ОГРН...", "country": "РФ"},
   "check_date": "ДД.ММ.ГГГГ",
   "transaction": ["строки параметров сделки"],
   "verdict": "green|yellow|red",

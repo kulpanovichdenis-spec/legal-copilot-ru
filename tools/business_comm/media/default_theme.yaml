@@ -1,0 +1,18 @@
+# Нейтральная тема по умолчанию (brand_theme.v1). Используется, только когда в профиле
+# пользователя нет profile/knowledge/brand/theme.yaml. Значения конкретного бренда сюда не вносить.
+schema: brand_theme.v1
+status: confirmed
+name: neutral
+font_stack: "Segoe UI, Arial, Helvetica, sans-serif"
+colors:
+  primary: "#1F3A68"   # заголовки, кнопки
+  ink: "#1E2430"       # основной текст
+  muted: "#5B6475"     # подписи
+  bg: "#F1F3F7"        # фон слайда
+  surface: "#FFFFFF"   # карточки
+  accent: "#D9822B"    # акцент: цифры, выделения
+gradient: ["#1F3A68", "#3D6FB6", "#D9822B"]
+logo: null
+email:
+  width: 600
+  button_radius: 6

@@ -23,9 +23,35 @@ function Get-FullPath([string]$pathArg) {
 }
 
 # Текст абзаца без знака абзаца (\r) и маркера конца ячейки (\a).
+# Файл занят другим процессом (обычно открыт в Word у юриста).
+function Test-FileLocked([string]$filePath) {
+  if (-not (Test-Path -LiteralPath $filePath)) { return $false }
+  try { $fs = [IO.File]::Open($filePath, 'Open', 'ReadWrite', 'None'); $fs.Close(); $false } catch { $true }
+}
+
+# Следующее свободное имя: «… revN …» -> «… revN+1 …», иначе «… (2).docx».
+function Get-NextFreeName([string]$filePath) {
+  $dir = [IO.Path]::GetDirectoryName($filePath)
+  $name = [IO.Path]::GetFileName($filePath)
+  $m = [regex]::Match($name, '(?i)\brev(\d+)')
+  for ($k = 1; $k -lt 100; $k++) {
+    if ($m.Success) {
+      $candName = $name.Substring(0, $m.Index) + 'rev' + ([int]$m.Groups[1].Value + $k) + $name.Substring($m.Index + $m.Length)
+    } else {
+      $candName = [IO.Path]::GetFileNameWithoutExtension($name) + ' (' + ($k + 1) + ')' + [IO.Path]::GetExtension($name)
+    }
+    $cand = Join-Path $dir $candName
+    if (-not (Test-Path -LiteralPath $cand)) { return $cand }
+  }
+  throw "Не найдено свободное имя рядом с $filePath"
+}
+
 function Get-BodyText([string]$raw) {
   $raw.TrimEnd([char]13, [char]7)
 }
+
+# Ручной номер пункта в начале текста: «4.5.», «4.5» или «а)», затем табуляция или пробелы.
+$numRx = '^\s*(\d+(\.\d+)*\.?|[а-яa-z]\))(\t|\s+)'
 
 function Find-Occurrence([string]$hay, [string]$needle, [int]$occNo) {
   $idx = -1
@@ -58,6 +84,9 @@ try {
       $n++
       $ls = $para.Range.ListFormat.ListString
       $prefix = if ($ls) { "[$ls] " } else { '' }
+      # Чужое удаление знака абзаца: в итоговом виде абзац склеится со следующим.
+      $markRange = $d.Range($para.Range.End - 1, $para.Range.End)
+      foreach ($rev in $markRange.Revisions) { if ($rev.Type -eq 2) { $prefix = "[¶ удалён] " + $prefix; break } }
       Write-Output ("{0}`t{1}{2}" -f $n, $prefix, (Get-BodyText $para.Range.Text))
     }
     return
@@ -68,6 +97,11 @@ try {
   $outFull = Get-FullPath $Out
   if ($outFull -eq $srcFull) { throw '-Out совпадает с -Src: правки вносятся только в копию' }
   if ((Test-Path -LiteralPath $outFull) -and -not $Overwrite) { throw "Файл уже есть: $outFull (перезапись — ключ -Overwrite)" }
+  if ($Overwrite -and (Test-FileLocked $outFull)) {
+    $busy = $outFull
+    $outFull = Get-NextFreeName $outFull
+    Write-Output ("Выходной файл занят (открыт в Word?): {0}. Сохраняю как: {1}" -f $busy, $outFull)
+  }
   $logFull = if ($LogPath) {
     Get-FullPath $LogPath
   } else {
@@ -120,6 +154,7 @@ try {
     $occNo = if ($op.occ) { [int]$op.occ } else { 1 }
     $newText = if ($null -ne $op.new) { [string]$op.new } else { '' }
     $s = 0; $e = 0; $expect = $null; $prio = 0
+    $numFont = $null; $textFont = $null; $lines = @()
     switch ($kind) {
       { $_ -in 'replace', 'delete', 'insert_after', 'replace_tail' } {
         if (-not $op.find) { throw "$tag`: не задан find" }
@@ -143,12 +178,37 @@ try {
         if ($pi.Raw.EndsWith([string][char]7)) { throw "$tag`: абзац в конце ячейки таблицы удалить нельзя — используйте replace_para с new = """"" }
         $s = $pi.Start; $e = $pi.End; $expect = $pi.Raw
       }
+      'insert_para_after' {
+        # Новый абзац (или несколько — строки new через \n) после абзаца p; формат — по образцу like (по умолчанию p).
+        if (-not $newText) { throw "$tag`: у insert_para_after пустой new" }
+        $s = $pi.Start + $body.Length; $e = $s; $expect = ''; $prio = 0.5
+        $lines = @($newText -split "`r?`n")
+        $likeNo = if ($op.like) { [int]$op.like } else { $pn }
+        if ($likeNo -lt 1 -or $likeNo -gt $paras.Count) { throw "$tag`: нет образцового абзаца like=$likeNo" }
+        $model = $paras[$likeNo - 1]
+        $modelBody = Get-BodyText $model.Raw
+        $autoNum = $model.Live.ListFormat.ListType -ne 0
+        $m = [regex]::Match($modelBody, $numRx)
+        foreach ($ln in $lines) {
+          if (-not $ln.Trim()) { throw "$tag`: пустая строка в new" }
+          if ($autoNum -and [regex]::IsMatch($ln, $numRx)) { throw "$tag`: образцовый абзац нумеруется автоматически — номер в new не нужен: «$ln»" }
+        }
+        if ($m.Success -and $modelBody.Length -gt $m.Length) {
+          $numFont = $d.Range($model.Start + $m.Index + ($m.Value.Length - $m.Value.TrimStart().Length), $model.Start + $m.Index + $m.Length - $m.Groups[3].Length).Font.Duplicate
+          $textFont = $d.Range($model.Start + $m.Length, $model.Start + $m.Length + 1).Font.Duplicate
+        } elseif ($modelBody.Trim()) {
+          $first = $modelBody.Length - $modelBody.TrimStart().Length
+          $textFont = $d.Range($model.Start + $first, $model.Start + $first + 1).Font.Duplicate
+        }
+      }
       default { throw "$tag`: неизвестный тип операции «$kind»" }
     }
-    $actual = $d.Range($s, $e).Text
+    if ($kind -eq 'insert_after') { $prio = 0.5 }
+    $actual = if ($e -gt $s) { $d.Range($s, $e).Text } else { '' }
     if ($actual -ne $expect) { throw "$tag`: текст диапазона не совпал. Ожидалось «$expect», в документе «$actual»" }
     if ($kind -eq 'delete' -and $newText) { throw "$tag`: у delete не бывает new" }
     if ($kind -eq 'insert_after' -and -not $newText) { throw "$tag`: у insert_after пустой new" }
+    if ($kind -eq 'insert_after' -and $newText -match '[\r\n]') { throw "$tag`: перенос строки в insert_after — новый пункт вставляется операцией insert_para_after" }
     $cAt = [string]$op.cat
     if ($cAt) {
       if (-not $op.c) { throw "$tag`: cat задан без c" }
@@ -161,6 +221,7 @@ try {
       No = $opNo; Tag = $tag; Kind = $kind; S = $s; E = $e; New = $newText; CAt = $cAt
       Comment = [string]$op.c; NoBold = [bool]$op.nobold; Prio = $prio; Live = $pi.Live
       Key = if ($kind -eq 'insert_after') { $e } else { $s }
+      Lines = $lines; NumFont = $numFont; TextFont = $textFont
     })
   }
 
@@ -168,6 +229,10 @@ try {
   $edits = @($plan | Where-Object { $_.Kind -ne 'comment_para' } | Sort-Object Key, E)
   for ($k = 1; $k -lt $edits.Count; $k++) {
     if ($edits[$k].Key -lt $edits[$k - 1].E) { throw "$($edits[$k].Tag) пересекается с $($edits[$k - 1].Tag)" }
+    $ins = 'insert_after', 'insert_para_after'
+    if ($edits[$k].Key -eq $edits[$k - 1].Key -and $edits[$k].Kind -in $ins -and $edits[$k - 1].Kind -in $ins) {
+      throw "$($edits[$k].Tag) и $($edits[$k - 1].Tag) вставляют в одну точку — объединить в одну операцию"
+    }
   }
 
   if ($Author) {
@@ -189,6 +254,9 @@ try {
       'comment_para' {
         # Живой диапазон абзаца уже учёл правки внутри него; знак абзаца и конец ячейки в комментарий не берём.
         $target = $it.Live.Duplicate
+        # Если после абзаца вставлен новый пункт, живой диапазон растянулся на него — комментарий только на исходный абзац.
+        $cr = $target.Text.IndexOf([string][char]13)
+        if ($cr -ge 0 -and $cr -lt $target.Text.Length - 1) { $target.End = $target.Start + $cr }
         while ($target.End -gt $target.Start -and $target.Text -match '[\r\a]$') { $target.MoveEnd(1, -1) | Out-Null }
       }
       'delete'      { $d.Range($it.S, $it.E).Delete() | Out-Null; $target = $d.Range($it.S, $it.E) }
@@ -196,6 +264,31 @@ try {
       'insert_after' {
         $d.Range($it.E, $it.E).InsertAfter($it.New)
         $target = $d.Range($it.E, $it.E + $it.New.Length)
+        # Вставка сразу после «4.4.<Tab>» иначе наследует формат номера: берём формат следующего знака (текста пункта, в т. ч. удалённого).
+        $before = $d.Range($it.E - 1, $it.E).Text
+        $after = $d.Range($target.End, $target.End + 1).Text
+        if ($before -eq "`t" -and $after -and $after -notmatch '[\r\a]') {
+          $target.Font = $d.Range($target.End, $target.End + 1).Font.Duplicate
+        }
+      }
+      'insert_para_after' {
+        # Знак абзаца перед существующим: новый абзац получает свойства исходного (стиль, список), текст — формат образца.
+        $joined = [string][char]13 + ($it.Lines -join [string][char]13)
+        $d.Range($it.E, $it.E).InsertAfter($joined)
+        $pos = $it.E + 1
+        foreach ($ln in $it.Lines) {
+          $lineRange = $d.Range($pos, $pos + $ln.Length)
+          $m = [regex]::Match($ln, $numRx)
+          if ($m.Success -and $it.NumFont -and $it.TextFont) {
+            $lead = $m.Value.Length - $m.Value.TrimStart().Length
+            $d.Range($pos + $lead, $pos + $m.Length - $m.Groups[3].Length).Font = $it.NumFont
+            if ($ln.Length -gt $m.Length) { $d.Range($pos + $m.Length, $pos + $ln.Length).Font = $it.TextFont }
+          } elseif ($it.TextFont) {
+            $lineRange.Font = $it.TextFont
+          }
+          $pos += $ln.Length + 1
+        }
+        $target = $d.Range($it.E + 1, $it.E + $joined.Length)
       }
       default {
         # replace / replace_tail / replace_para: новый текст в конец старого (наследует формат), затем удаление старого.

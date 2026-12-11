@@ -1,4 +1,4 @@
 interface:
-  display_name: "Case Knowledge Builder"
-  short_description: "Знания из прошлых претензий и судебных дел"
-  default_prompt: "Use $case-knowledge-builder to build anonymized case studies and knowledge candidates from prior case analyses."
+  display_name: "Опыт прошлых дел"
+  short_description: "Похожие прошлые дела в начале задачи и «Что переиспользовать» при закрытии"
+  default_prompt: "Use $case-knowledge-builder to find similar past matters for the current task, or to write the «Что переиспользовать» section at close-out."

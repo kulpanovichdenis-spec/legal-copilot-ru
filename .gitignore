@@ -52,6 +52,7 @@ TODO.local.md
 # Trademark search work logs (содержат рабочие обозначения и результаты по реальным кейсам)
 logs/trademark-search/
 
+
 # Pre-anonymize: whitelist с реквизитами своей компании
 tools/pre_anonymize/whitelist.local.txt
 

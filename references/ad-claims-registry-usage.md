@@ -33,5 +33,5 @@
 
 - Юрисдикция записи по умолчанию RU; `claims find` по умолчанию отдаёт только RU (`--jurisdiction`); запись РФ не применяется к рекламе для Узбекистана или Казахстана.
 - Пути и значения `--case`, `--creative` с `_anonymizer` тул отвергает.
-- Этот реестр (`profile/knowledge/products/claims/`) не связан с `profile/knowledge/claims` и `tools/claims_kit` (документы для суда). Карточки опыта прошлых дел из `case-knowledge-builder` относятся к другому слою: это паттерны споров, а не рекламные формулировки.
+- Этот реестр (`profile/knowledge/products/claims/`) не связан с `profile/knowledge/claims` и `tools/claims_kit` (документы для суда). Опыт прошлых дел (`case-knowledge-builder`) — другой слой: это решения и ловушки дел, а не рекламные формулировки.
 - Навигаторы (`cards/<продукт>.md`, `claims/<продукт>.md`) не править руками: пересобираются тулом. В навигаторе продукта руками ведётся только frontmatter (`name`, `aliases`, `product_kind`, `holder`) и блок «Общая информация».

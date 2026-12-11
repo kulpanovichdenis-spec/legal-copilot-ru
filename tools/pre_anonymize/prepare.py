@@ -42,6 +42,7 @@ if str(Path(__file__).parent) not in sys.path:
     sys.path.insert(0, str(Path(__file__).parent))
 
 from anonymizer import Anonymizer, restore_reverse  # noqa: E402
+from quality import fio_forms  # noqa: E402
 import ocr  # noqa: E402
 
 TEXT_EXTS = {".md", ".txt"}
@@ -122,6 +123,8 @@ def prepare(path: Path, profile: str, out_dir: Path | None = None) -> tuple[Path
         "created": dt.datetime.now().isoformat(timespec="seconds"),
         "stats": a.stats(),
         "mapping": restore_reverse(a.mapping()),
+        # число падежных форм на метку ФИО — для порога повторов quality.py (BL-042)
+        "fio_forms": fio_forms(a.mapping()),
     }, ensure_ascii=False, indent=2), encoding="utf-8")
     return anon_path, map_path
 

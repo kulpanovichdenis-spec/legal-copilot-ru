@@ -352,6 +352,10 @@ _FIRST_NAMES_RU = frozenset("""
 инна ирина карина кира кристина ксения лариса лидия любовь людмила маргарита марина
 мария надежда наталья наталия нина оксана олеся ольга полина раиса светлана софия софья
 тамара татьяна ульяна юлия яна эльвира альбина регина алиса милана вероника
+марк рашид айдар ильдар ильнур ильшат азат ренат рамиль эмиль тагир расул шамиль
+ахмед магомед мурат ислам али арсен давид эрик герман лев семен яков
+лейла ярослава алсу гульнара айгуль динара зарина камила лилия мадина эльмира
+наиля роза фатима амина асель луиза лиана снежана таисия злата василиса
 """.split())
 _FIRST_NAMES_LAT = frozenset("""
 john michael david james robert william richard thomas mark paul peter george steven
@@ -406,7 +410,15 @@ def _has_name_evidence(value: str) -> bool:
 # со следующего слова. Сдвиг — только если матч неполный: без инициалов и отчества
 # и кончается именем. Полное ФИО («Ивановым И. П.», «Смирнов Сергей Петрович») не
 # сдвигается, даже если дальше стоит слово, похожее на отчество («Основной долг»).
-_NEXT_WORD = re.compile(r"[ \t]+([А-ЯЁ][а-яё]+)")
+# CAPS-строки («НАПРАВЛЯЕМ ИВАНОВУ ИВАНУ ПЕТРОВИЧУ») — то же правило (BL-042).
+_NEXT_WORD = re.compile(r"[ \t]+([А-ЯЁ][А-ЯЁа-яё]+)")
+# Окончания фамилий: следующее за матчем слово с таким окончанием — фамилия
+# в порядке «Имя Отчество Фамилия» («Просим Ирине Олеговне Шевченко»), BL-042.
+_SURNAME_END = re.compile(
+    r"(?:ов|ев|ин|ын|ова|ева|ина|ына|ову|еву|ину|овой|евой|иной|овым|евым|иным|"
+    r"ский|ская|ской|скому|скую|ским|цкий|цкая|ко|ук|юк|чук|дзе|швили|ян|янц|ых|их)$",
+    re.IGNORECASE,
+)
 
 
 def _starts_one_word_early(value: str) -> bool:
@@ -418,9 +430,27 @@ def _starts_one_word_early(value: str) -> bool:
     return _is_first_name(tokens[-1])
 
 
+def _starts_before_name_patronymic(value: str, next_word: str) -> bool:
+    """«Просим Ирине Олеговне» + «Шевченко»: слово перед именем и отчеством — не фамилия,
+    а фамилия идёт сразу за матчем."""
+    if "." in value:
+        return False
+    tokens = re.findall(r"[А-ЯЁа-яё]+", value)
+    return (
+        len(tokens) == 3
+        and _is_first_name(tokens[1])
+        and _is_patronymic(tokens[2])
+        and not _SURNAME_END.search(tokens[0])
+        and not _is_first_name(tokens[0])
+        and bool(_SURNAME_END.search(next_word))
+    )
+
+
 def _fio_ru_accept(m: re.Match) -> bool:
     nxt = _NEXT_WORD.match(m.string, m.end())
     if nxt and _is_patronymic(nxt.group(1)) and _starts_one_word_early(m.group(0)):
+        return False
+    if nxt and _starts_before_name_patronymic(m.group(0), nxt.group(1)):
         return False
     return _fio_accept(m) and _has_name_evidence(m.group(0))
 

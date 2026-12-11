@@ -197,6 +197,32 @@ TOOL_SPECS: dict[str, dict[str, Any]] = {
 }
 
 
+INDEXED_STORAGE_MARK = "[INDEXED_STORAGE]"
+PREVIEW_ONLY_WARNING = (
+    "Полный текст акта в локальной базе недоступен: снимок хранит только начало документа, "
+    "полный текст вынесен во внешнее хранилище, которого в этой установке нет. "
+    "Не использовать как полный или действующий текст: открыть акт в КонсультантПлюс или на pravo.gov.ru."
+)
+
+
+def split_indexed_storage(text: str) -> tuple[str, str | None, bool]:
+    """Unit text -> (text without the stub header, external file path, is_stub).
+
+    [INDEXED_STORAGE] units keep only ~1.3k chars of the act; the full text lives in an
+    external vault that is not shipped with the snapshot (BL-049).
+    """
+    stripped = text.lstrip()
+    if not stripped.startswith(INDEXED_STORAGE_MARK):
+        return text, None, False
+    body = stripped[len(INDEXED_STORAGE_MARK):].lstrip("\r\n")
+    path = None
+    first, _, rest = body.partition("\n")
+    if first.startswith("full_text_file:"):
+        path = first.split(":", 1)[1].strip() or None
+        body = rest
+    return body.lstrip("\r\n"), path, True
+
+
 class SQLiteLegalRuAdapter(ProviderAdapter):
     def __init__(self, connection: ProviderConnection) -> None:
         self.connection = connection
@@ -444,12 +470,29 @@ class SQLiteLegalRuAdapter(ProviderAdapter):
                 (item["id"], normalized_article, normalized_article, normalized_article),
             ).fetchall()
         parts = []
+        external_files: list[str] = []
+        preview_units = 0
         for row in rows:
             heading = " ".join(str(value) for value in (row["unit_type"], row["unit_number"], row["heading"]) if value)
-            parts.append((heading + "\n" if heading else "") + str(row["text"] or ""))
+            unit_text, external, is_stub = split_indexed_storage(str(row["text"] or ""))
+            if is_stub:
+                preview_units += 1
+                if external:
+                    external_files.append(external)
+            parts.append((heading + "\n" if heading else "") + unit_text)
         text = "\n\n".join(parts)
         page = text[offset : offset + page_limit]
+        status_fields: dict[str, Any] = {"text_status": "complete"}
+        if preview_units:
+            status_fields = {
+                "text_status": "preview_only",
+                "full_text_available": False,
+                "preview_units": preview_units,
+                "external_text_files": external_files,
+                "warning": PREVIEW_ONLY_WARNING,
+            }
         return {
+            **status_fields,
             "document_id": item["id"],
             "canonical_key": item.get("canonical_key"),
             "title": item.get("canonical_title"),

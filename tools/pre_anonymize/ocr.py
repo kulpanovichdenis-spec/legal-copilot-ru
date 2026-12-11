@@ -16,6 +16,12 @@ import shutil
 from pathlib import Path
 
 DEFAULT_TESSERACT = r"C:\Program Files\Tesseract-OCR\tesseract.exe"
+# Установка «для текущего пользователя» (UB Mannheim) — те же места, что в
+# tools/doc_ingest/ocr_runner.py.
+USER_TESSERACT_CANDIDATES = (
+    os.path.expandvars(r"%LOCALAPPDATA%\Programs\Tesseract-OCR\tesseract.exe"),
+    os.path.expandvars(r"%LOCALAPPDATA%\Tesseract-OCR\tesseract.exe"),
+)
 DEFAULT_LANG = "rus+eng"
 RENDER_SCALE = 3.0  # ~216 DPI — достаточно для юридических сканов
 
@@ -27,6 +33,9 @@ def tesseract_cmd() -> str | None:
         return env
     if Path(DEFAULT_TESSERACT).exists():
         return DEFAULT_TESSERACT
+    for cand in USER_TESSERACT_CANDIDATES:
+        if "%" not in cand and Path(cand).is_file():
+            return cand
     found = shutil.which("tesseract")
     return found
 
