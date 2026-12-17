@@ -25,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "matter_model"))
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from tools.workflow_layout import technical_path  # noqa: E402
+from tools.workflow_layout import case_card, technical_path  # noqa: E402
 
 import core  # noqa: E402
 import model  # noqa: E402  (tools/matter_model/model.py — единственный источник схемы)
@@ -87,9 +87,10 @@ def ensure_case_context(folder: Path, *, case_number: str | None,
     Существующий файл **не изменяется**: его ведёт агент/юрист, конвейер не вправе
     переписывать зафиксированные там решения.
     """
+    existing = case_card(folder)
+    if existing is not None:
+        return existing, False
     ctx = technical_path(folder, "case-context.md", create_parent=True)
-    if ctx.exists():
-        return ctx, False
     ctx.write_text(CONTEXT_TEMPLATE.format(
         task_types=_yaml_list([matter_type] if matter_type else []),
         entities=_yaml_list(entities),

@@ -29,7 +29,9 @@ from tools.profile.profile_lib import profile_root, repo_root
 
 
 def move_profile(dest: Path) -> Path:
-    dest = Path(dest)
+    # В указатель пишется абсолютный путь: относительный читался бы от корня проекта,
+    # а здесь он задан от текущей папки.
+    dest = Path(dest).expanduser().absolute()
     src = profile_root()
     dest.mkdir(parents=True, exist_ok=True)
     shutil.copytree(src, dest, dirs_exist_ok=True)

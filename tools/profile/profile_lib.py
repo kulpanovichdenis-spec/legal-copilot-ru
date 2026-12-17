@@ -7,6 +7,9 @@ self_update, feedback_submit) строятся поверх этого моду�
 
 Расположение профиля:
     <repo>/.profile-path  (если есть) -> путь оттуда;  иначе  <repo>/profile
+
+Это единственная реализация поиска профиля: другие инструменты вызывают
+profile_root() или resolve_profile_root(<корень>), а не пишут путь сами.
 """
 from __future__ import annotations
 
@@ -14,6 +17,10 @@ import subprocess
 from pathlib import Path
 
 import yaml
+
+
+class ProfileRootError(RuntimeError):
+    """Внешний профиль указан в .profile-path, но его папка недоступна."""
 
 
 def repo_root() -> Path:
@@ -29,13 +36,32 @@ def parse_pointer(text: str) -> str | None:
     return None
 
 
-def profile_root() -> Path:
-    pointer = repo_root() / ".profile-path"
+def resolve_profile_root(repo: Path) -> Path:
+    """Папка профиля для данного корня проекта.
+
+    Относительный путь в указателе считается от корня проекта, «~» раскрывается.
+    Если внешней папки нет (диск не подключён, папка переименована), это ошибка:
+    вернуться к <repo>/profile или создать пустую папку значило бы молча работать
+    не с тем профилем.
+    """
+    pointer = Path(repo) / ".profile-path"
     if pointer.exists():
-        target = parse_pointer(pointer.read_text(encoding="utf-8"))
+        # utf-8-sig: PowerShell 5.1 пишет файл с BOM
+        target = parse_pointer(pointer.read_text(encoding="utf-8-sig", errors="replace"))
         if target:
-            return Path(target)
-    return repo_root() / "profile"
+            root = (Path(repo) / Path(target).expanduser()).resolve()
+            if not root.is_dir():
+                raise ProfileRootError(
+                    f"папка профиля недоступна: {root} (указана в {pointer}). "
+                    "Подключите диск или исправьте путь в этом файле; "
+                    "удалите файл, чтобы вернуться к папке profile/ внутри проекта"
+                )
+            return root
+    return Path(repo) / "profile"
+
+
+def profile_root() -> Path:
+    return resolve_profile_root(repo_root())
 
 
 def profile_subpath(*parts: str) -> Path:

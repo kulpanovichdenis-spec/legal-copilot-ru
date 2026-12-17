@@ -27,7 +27,8 @@ from pathlib import Path
 
 import yaml
 
-ROOT = Path(__file__).resolve().parents[2] / "profile" / "knowledge" / "claims"
+from tools.profile.profile_lib import ProfileRootError, profile_subpath
+
 MAX_BYTES = 30 * 1024 * 1024  # п. 2.2.2 / 2.3.2 Порядка, утв. приказом СД при ВС РФ № 252
 NAME_PAGES = re.compile(r"\s(\d+)\s?л\.[^.]+$")
 SKIP = {"index.yaml", "README.md", ".gitkeep"}
@@ -119,12 +120,18 @@ def stage(root: Path, out: Path, only: list[str] | None = None) -> list[Path]:
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--root", type=Path, help="по умолчанию knowledge/claims в профиле")
     parser.add_argument("--date", type=dt.date.fromisoformat, default=dt.date.today())
     parser.add_argument("--warn-days", type=int, default=60)
     parser.add_argument("--stage", type=Path, help="временная папка для загрузки (не workflow/)")
     parser.add_argument("--only", nargs="*", help="подстроки имени/вида документа для --stage")
     args = parser.parse_args(argv)
+    if args.root is None:
+        try:
+            args.root = profile_subpath("knowledge", "claims")
+        except ProfileRootError as exc:
+            print(f"ОШИБКА  {exc}")
+            return 1
     errors, warnings = check(args.root, args.date, args.warn_days)
     for line in errors:
         print(f"ОШИБКА  {line}")

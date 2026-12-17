@@ -35,6 +35,21 @@ def technical_path(case: Path, name: str | Path, *, create_parent: bool = False)
     return path
 
 
+def case_card(case: Path) -> Path | None:
+    """Existing case-context.md for reading: root of the case or _llm, None if absent.
+
+    With two copies take the one with YAML frontmatter (the other is usually the
+    stub written by the audit journal); if both or neither have it, take the root one.
+    """
+    case = Path(case)
+    found = [p for p in (case / "case-context.md", case / TECH_DIR / "case-context.md") if p.is_file()]
+    if len(found) > 1:
+        for p in found:
+            if p.read_text(encoding="utf-8-sig", errors="replace").lstrip().startswith("---"):
+                return p
+    return found[0] if found else None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", type=Path, required=True)

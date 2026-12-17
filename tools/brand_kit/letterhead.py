@@ -575,7 +575,38 @@ class LetterheadDoc:
                 break  # после таблицы Word требует абзац — его не трогаем
             body.remove(kids[-1])
 
+    def _strip_texts(self) -> list[str]:
+        """Убрать из тела письма текст бланка, перечисленный в манифесте (`strip_text`).
+        Правило юриста 14.12.2026: на бланке наименование компании в блоке подписи не ставится."""
+        done = []
+        for needle in self.blank.get("strip_text") or []:
+            for p in self.doc.element.body.iter(qn("w:p")):
+                runs = [r for r in p.iter(qn("w:r"))]
+                full, spans = "", []
+                for r in runs:
+                    t = _text(r)
+                    spans.append((len(full), len(full) + len(t)))
+                    full += t
+                i = full.find(needle)
+                if i < 0:
+                    continue
+                j = i + len(needle)
+                for r, (a, b) in zip(runs, spans):
+                    if b <= i or a >= j or a == b:
+                        continue
+                    if a >= i and b <= j:
+                        r.getparent().remove(r)   # вместе с разрывом строки перед текстом
+                        continue
+                    for t in r.iter(qn("w:t")):   # частичное совпадение: срезать только нужный кусок
+                        txt = t.text or ""
+                        lo, hi = max(i - a, 0), min(j - a, len(txt))
+                        t.text = txt[:lo] + txt[hi:]
+                        a += len(txt)
+                done.append(needle)
+        return done
+
     def save(self, path: str | os.PathLike) -> dict:
+        stripped = self._strip_texts()
         if self._body is not None:
             self._trim_after_body()
             if self._body["mode"] == "replace" and self._body["p"].getparent() is not None:
@@ -586,4 +617,5 @@ class LetterheadDoc:
         left = [a["label"] for a in anchors(self.doc) if a["kind"] in ("field", "sdt")]
         return dict(path=str(path), blank=self.blank["id"], manifest_status=self.manifest.get("status"),
                     unfilled_slots=self.unfilled(), placeholders_left=left,
-                    slots_not_found=[n for n, a in self._anchor.items() if a is None])
+                    slots_not_found=[n for n, a in self._anchor.items() if a is None],
+                    stripped_text=stripped)

@@ -5,6 +5,8 @@ import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+from tools.profile.profile_lib import resolve_profile_root
+
 
 def main_checkout_root(start: str | Path | None = None) -> Path:
     """Вернуть основной checkout, даже если команда запущена из worktree."""
@@ -39,17 +41,6 @@ def main_checkout_root(start: str | Path | None = None) -> Path:
     raise RuntimeError("не найден корень legal-copilot")
 
 
-def _profile_root(repo_root: Path) -> Path:
-    pointer = repo_root / ".profile-path"
-    if pointer.exists():
-        for line in pointer.read_text(encoding="utf-8", errors="replace").splitlines():
-            value = line.strip()
-            if value:
-                path = Path(value).expanduser()
-                return (repo_root / path).resolve() if not path.is_absolute() else path.resolve()
-    return repo_root / "profile"
-
-
 @dataclass(frozen=True)
 class RuntimePaths:
     repo_root: Path
@@ -66,7 +57,7 @@ class RuntimePaths:
         profile_root: str | Path | None = None,
     ) -> "RuntimePaths":
         repo = Path(root).resolve()
-        profile = Path(profile_root).resolve() if profile_root else _profile_root(repo)
+        profile = Path(profile_root).resolve() if profile_root else resolve_profile_root(repo)
         state = repo / "workflow" / "_watcher"
         return cls(
             repo_root=repo,

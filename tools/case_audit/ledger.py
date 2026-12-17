@@ -10,12 +10,13 @@ from os.path import relpath
 from pathlib import Path
 import uuid
 
-from tools.workflow_layout import technical_path
+from tools.workflow_layout import TECH_DIR, case_card, technical_path
 
 ROOT = Path(__file__).resolve().parents[2]
 KINDS = {"run", "request", "document", "result", "revision", "approval", "action", "conclusion", "gap", "usage"}
 BEGIN = "<!-- case-audit:begin -->"
 END = "<!-- case-audit:end -->"
+STUB_HEADING = "# Контекст задачи"
 CODEX_ID_RE = __import__("re").compile(r"^[0-9a-f-]{36}$")
 OPENAI_STANDARD_PRICING_2026_10_21 = {
     "gpt-6.1-sol": {"input_uncached": "2.00", "input_cached": "0.10", "output": "10.00"},
@@ -347,7 +348,7 @@ def report(task: Path) -> str:
             actual += amount(data["actual_charge_usd"])
     models = sorted({f"{x['data'].get('provider', '?')}/{x['data'].get('model', '?')}"
                      for x in items if x["kind"] in {"run", "usage"}})
-    journal = Path(relpath(technical_path(task, "case-audit.jsonl"), technical_path(task, "case-context.md").parent)).as_posix()
+    journal = Path(relpath(technical_path(task, "case-audit.jsonl"), card_path(task).parent)).as_posix()
     lines = ["## История работы и стоимость", "", f"Журнал: [case-audit.jsonl]({journal}).",
              f"Событий: {len(items)}. Модели: {', '.join(models) or 'нет данных'}.",
              f"Токены (учтённая часть): {json.dumps(counts, ensure_ascii=False) if usage else 'нет данных'}.",
@@ -379,9 +380,27 @@ def report(task: Path) -> str:
     return "\n".join(lines) + "\n"
 
 
+def card_path(task: Path) -> Path:
+    """The case card to write the summary into: the existing one, else a new one in _llm."""
+    return case_card(task) or technical_path(task, "case-context.md")
+
+
+def drop_stub(task: Path, card: Path) -> None:
+    """Remove our own stub left next to the real card: heading and audit summary, nothing else."""
+    for other in (task / "case-context.md", task / TECH_DIR / "case-context.md"):
+        if other == card or not other.is_file():
+            continue
+        text = other.read_text(encoding="utf-8")
+        if text.count(BEGIN) == 1 and text.count(END) == 1 and text.index(BEGIN) < text.index(END):
+            rest = text[:text.index(BEGIN)] + text[text.index(END) + len(END):]
+            if rest.strip() == STUB_HEADING:
+                other.unlink()
+
+
 def sync(task: Path) -> None:
-    path = technical_path(task, "case-context.md", create_parent=True)
-    text = path.read_text(encoding="utf-8") if path.exists() else "# Контекст задачи\n\n"
+    path = card_path(task)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    text = path.read_text(encoding="utf-8") if path.exists() else STUB_HEADING + "\n\n"
     block = BEGIN + "\n" + report(task) + END
     if BEGIN in text or END in text:
         if text.count(BEGIN) != 1 or text.count(END) != 1 or text.index(END) < text.index(BEGIN):
@@ -391,6 +410,7 @@ def sync(task: Path) -> None:
     else:
         text = text.rstrip() + "\n\n" + block + "\n"
     path.write_text(text, encoding="utf-8")
+    drop_stub(task, path)
 
 
 def validate(task: Path) -> int:

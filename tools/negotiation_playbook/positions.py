@@ -16,7 +16,8 @@ import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 
-DEFAULT_FILE = Path("profile/knowledge/negotiation-playbook/positions.md")
+from tools.profile.profile_lib import ProfileRootError, profile_subpath
+
 FIELDS = ("Применимо", "Связано", "Стандарт", "Допустимо", "Не принимаем", "Не принимаем без условий",
           "Не принимаем без проверки", "Проверить", "Решает", "Источник")
 HEAD = re.compile(r"^### ([NM]-\d{2,})\. (.+)$")
@@ -146,7 +147,7 @@ def main(argv: list[str] | None = None) -> int:
         if hasattr(stream, "reconfigure"):
             stream.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--file", type=Path, default=DEFAULT_FILE)
+    ap.add_argument("--file", type=Path, help="по умолчанию positions.md в профиле")
     sub = ap.add_subparsers(dest="cmd", required=True)
     ls = sub.add_parser("list", help="позиции под тип договора и нашу сторону")
     ls.add_argument("--type", dest="ctype")
@@ -167,6 +168,11 @@ def main(argv: list[str] | None = None) -> int:
             print(f"{r.get('position_id', '?')} | {r['date']} | {r['case']} | принято: {r.get('accepted', '')} | почему: {r.get('reason', '')}")
         return 0
 
+    if a.file is None:
+        try:
+            a.file = profile_subpath("knowledge", "negotiation-playbook", "positions.md")
+        except ProfileRootError as exc:
+            raise SystemExit(f"ошибка: {exc}") from exc
     meta, positions = _load(a.file)
     if a.cmd == "check":
         errors = check(positions)

@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Каталог дел</title>
+<style>
+:root{--bg:#fafaf9;--panel:#fff;--text:#1c1917;--muted:#6b655f;--line:#e7e5e4;--accent:#1d4ed8;--on-accent:#fff;--warn:#b45309;--bad:#b91c1c;--chip:#f1f0ef}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1917;--panel:#292524;--text:#f5f5f4;--muted:#a8a29e;--line:#44403c;--accent:#93c5fd;--on-accent:#1c1917;--warn:#fcd34d;--bad:#fca5a5;--chip:#3f3a36}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 system-ui,"Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:2;padding:14px 20px;background:var(--panel);border-bottom:1px solid var(--line)}
+.top{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+h1{font-size:20px;margin:0}
+.muted{color:var(--muted);font-size:13px}
+input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:6px 10px}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.filters{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+#q{flex:1 1 300px;min-width:0}
+.areas{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.areas button{padding:4px 10px;font-size:14px}
+.areas button[aria-pressed=true]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+main{max-width:1180px;margin:0 auto;padding:12px 20px 40px}
+h2{font-size:14px;color:var(--muted);margin:20px 0 6px;font-weight:600}
+.case{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 14px;margin-bottom:8px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px}
+.name{font-weight:600;font-size:16px;overflow-wrap:anywhere}
+.side{text-align:right;font-size:13px;color:var(--muted);white-space:nowrap}
+.body{grid-column:1/-1;font-size:14px;overflow-wrap:anywhere}
+.body p{margin:3px 0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.case.open .body p{display:block}
+.chip{display:inline-block;padding:1px 8px;margin:2px 4px 2px 0;border-radius:10px;background:var(--chip);font-size:12px}
+.due{color:var(--warn)}.late,.problem{color:var(--bad)}
+.act{grid-column:1/-1;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.act button,.act a{font-size:13px;padding:3px 9px}
+a{color:var(--accent)}
+.more{display:none}.case.open .more{display:block}
+@media (max-width:640px){header{position:static}header,main{padding-left:12px;padding-right:12px}.case{grid-template-columns:1fr}.side{text-align:left;white-space:normal}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><h1>Каталог дел</h1><span class="muted" id="meta"></span></div>
+  <div class="filters">
+    <input id="q" type="search" aria-label="Поиск" placeholder="Контрагент, продукт, тема, номер, имя файла" autofocus>
+    <select id="status" aria-label="Статус"><option value="">Любой статус</option></select>
+    <select id="idle" aria-label="Движение"><option value="">Любая давность</option><option value="new14">Менялись за 14 дней</option><option value="new30">Менялись за 30 дней</option><option value="old30">Без движения больше 30 дней</option><option value="due">Есть открытый срок</option></select>
+    <select id="sort" aria-label="Порядок"><option value="active">Сначала недавние</option><option value="party">По контрагентам</option><option value="created">По дате папки</option><option value="name">По названию</option></select>
+    <button id="reset" type="button">Сбросить</button>
+  </div>
+  <div class="areas" id="areas"></div>
+</header>
+<main><div class="muted" id="count" aria-live="polite"></div><div id="list"></div></main>
+<script>
+const DATA=/*__CASES__*/null;
+const $=id=>document.getElementById(id),cases=DATA.cases;
+const norm=s=>String(s||"").toLowerCase().replace(/ё/g,"е");
+const ru=d=>d?d.split("-").reverse().join("."):"";
+const pad=n=>String(n).padStart(2,"0"),iso=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const now=new Date(),today=iso(now),ago=n=>iso(new Date(now.getFullYear(),now.getMonth(),now.getDate()-n));
+for(const c of cases)c.hay=norm([c.folder,c.subject,c.next,c.number,c.status,...c.entities,...c.products,...c.tags,...c.areas,...c.recent].join(" "));
+$("meta").textContent="Собран "+ru(DATA.built.slice(0,10))+" в "+DATA.built.slice(11)+". Папки, созданные позже, появятся после обновления.";
+let area="";
+function el(tag,cls,text){const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+for(const s of [...new Set(cases.map(c=>c.status))].sort((a,b)=>a.localeCompare(b,"ru")))$("status").append(new Option(s,s));
+const custom=cases.flatMap(c=>c.areas).filter(a=>!DATA.areas.includes(a));
+for(const a of ["",...DATA.areas,...new Set(custom)]){
+  if(a&&!cases.some(c=>c.areas.includes(a)))continue;
+  const b=el("button");b.type="button";b.dataset.area=a;b.onclick=()=>{area=a;show()};$("areas").append(b)}
+function pass(c){
+  const words=norm($("q").value).split(/\s+/).filter(Boolean),i=$("idle").value;
+  if(!words.every(w=>c.hay.includes(w)))return false;
+  if($("status").value&&c.status!==$("status").value)return false;
+  if(i==="new14")return c.active>=ago(14);
+  if(i==="new30")return c.active>=ago(30);
+  if(i==="old30")return c.active<ago(30);
+  if(i==="due")return !!c.due;
+  return true}
+function copy(text,b){
+  const t=el("textarea");t.value=text;t.style.position="fixed";t.style.opacity="0";document.body.append(t);t.select();
+  const ok=document.execCommand("copy");t.remove();b.focus();
+  const old=b.dataset.label;b.textContent=ok?"Путь скопирован":"Не удалось скопировать";setTimeout(()=>b.textContent=old,1600)}
+function card(c){
+  const r=el("article","case"),n=el("div"),s=el("div","side"),b=el("div","body"),a=el("div","act"),m=el("div","more");
+  n.append(el("div","name",c.name));
+  s.append(el("div","",c.status),el("div","",c.active?"изменено "+ru(c.active):"файлов нет"));
+  if(c.subject)b.append(el("p","",c.subject));
+  if(c.next)b.append(el("p","","Дальше: "+c.next));
+  if(c.due){const late=c.due.date<today;b.append(el("p",late?"late":"due",(late?"Срок прошёл ":"Срок ")+ru(c.due.date)+(c.due.check?" (дату проверить)":"")+": "+c.due.title));if(c.due.past>(late?1:0))b.append(el("p","late","Прошедших сроков без отметки о выполнении: "+c.due.past))}
+  if(c.problem)b.append(el("p","problem",c.problem));
+  for(const x of c.areas)b.append(el("span","chip",x));
+  if(c.jurisdiction!=="RF")b.append(el("span","chip","юрисдикция "+c.jurisdiction));
+  const row=(l,v)=>{if(v&&v.length)m.append(el("div","",l+": "+(Array.isArray(v)?v.join(", "):v)))};
+  row("Папка",c.folder);row("Стороны",c.entities);row("Продукты",c.products);row("Номер",c.number);row("Темы",c.tags);row("Файлов",String(c.files));row("Последние файлы",c.recent);
+  b.append(m);
+  const p=el("button","","Скопировать путь");p.type="button";p.dataset.label="Скопировать путь";p.onclick=()=>copy(c.path,p);
+  const l=el("a","","Список файлов");l.href=c.href;l.target="_blank";
+  const d=el("button","","Подробнее");d.type="button";d.setAttribute("aria-expanded","false");
+  d.onclick=()=>{const o=r.classList.toggle("open");d.textContent=o?"Свернуть":"Подробнее";d.setAttribute("aria-expanded",o)};
+  a.append(p,l,d);r.append(n,s,b,a);return r}
+const month=d=>d?new Date(d+"T00:00").toLocaleDateString("ru",{month:"long",year:"numeric"}):"Без даты";
+function show(){
+  const found=cases.filter(pass),list=$("list"),sort=$("sort").value;
+  for(const b of $("areas").children){const a=b.dataset.area,k=a?found.filter(c=>c.areas.includes(a)).length:found.length;
+    b.textContent=(a||"Все")+" "+k;b.setAttribute("aria-pressed",a===area)}
+  const rows=found.filter(c=>!area||c.areas.includes(area));
+  $("count").textContent="Показано "+rows.length+" из "+cases.length;
+  const groups=new Map(),add=(k,c)=>groups.has(k)?groups.get(k).push(c):groups.set(k,[c]);
+  const by=(f,dir)=>rows.sort((x,y)=>dir*(f(x)||"").localeCompare(f(y)||"","ru"));
+  if(sort==="party"){
+    by(c=>c.active,-1);
+    for(const c of rows){if(!c.entities.length)add("￿",c);else for(const e of new Set(c.entities.map(x=>x.replace(/\s*\(.*$/,""))))add(e,c)}
+  }else if(sort==="name"){by(c=>c.name,1).forEach(c=>add("По названию",c))}
+  else{by(c=>c[sort],-1).forEach(c=>add(month(c[sort]),c))}
+  let keys=[...groups.keys()];
+  const bare=k=>k.replace(/^(ООО|АО|ПАО|ИП|ОДО|ТОО|СПАО|ФГУП|МУП)\s+/i,"").replace(/[«»"]/g,"");
+  if(sort==="party")keys.sort((a,b)=>a==="￿"?1:b==="￿"?-1:bare(a).localeCompare(bare(b),"ru"));
+  list.replaceChildren(...keys.flatMap(k=>[el("h2","",(k==="￿"?"Контрагент не указан":k)+", "+groups.get(k).length),...groups.get(k).map(card)]));
+  if(!rows.length)list.append(el("p","","Ничего не нашлось. Сократите запрос или сбросьте фильтры."))}
+for(const i of ["q","status","idle","sort"])$(i).addEventListener("input",show);
+$("reset").onclick=()=>{for(const i of ["q","status","idle"])$(i).value="";$("sort").value="active";area="";show();$("q").focus()};
+show();
+</script>
+</body>
+</html>

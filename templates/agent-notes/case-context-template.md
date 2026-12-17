@@ -1,5 +1,5 @@
 ---
-status: active                        # active | paused | closed
+status: active                        # active | waiting_counterparty | waiting_lawyer | paused | closed
 jurisdiction: RF                      # RF | UZ | KZ
 task_types: []                        # виды работы/документов по делу — СПИСОК, пополняется (напр.: претензия, взыскание)
 entities: []                          # контрагенты/оппоненты/госорганы/суды — только внешние стороны, не наша сторона

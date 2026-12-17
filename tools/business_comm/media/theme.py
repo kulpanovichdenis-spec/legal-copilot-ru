@@ -7,13 +7,18 @@
 from __future__ import annotations
 
 import re
+import sys
 from pathlib import Path
 
 import yaml
 
 HERE = Path(__file__).parent
 ROOT = HERE.parents[2]
-PROFILE_THEME = ROOT / "profile" / "knowledge" / "brand" / "theme.yaml"
+if str(ROOT) not in sys.path:  # media.py запускается и как скрипт
+    sys.path.append(str(ROOT))
+
+from tools.profile.profile_lib import ProfileRootError, profile_subpath  # noqa: E402
+
 DEFAULT_THEME = HERE / "default_theme.yaml"
 COLOR_KEYS = ("primary", "ink", "muted", "bg", "surface", "accent")
 HEX = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -23,13 +28,21 @@ class ThemeError(ValueError):
     pass
 
 
+def profile_theme() -> Path:
+    try:
+        return profile_subpath("knowledge", "brand", "theme.yaml")
+    except ProfileRootError as exc:
+        raise ThemeError(str(exc)) from exc
+
+
 def locate(explicit: str | Path | None = None) -> Path:
     if explicit:
         p = Path(explicit)
         if not p.exists():
             raise ThemeError(f"тема не найдена: {p}")
         return p
-    return PROFILE_THEME if PROFILE_THEME.exists() else DEFAULT_THEME
+    own = profile_theme()
+    return own if own.exists() else DEFAULT_THEME
 
 
 def validate(data: dict, where: str = "theme") -> list[str]:

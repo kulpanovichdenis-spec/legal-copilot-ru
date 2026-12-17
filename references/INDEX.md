@@ -2,7 +2,7 @@
 
 Навигатор. Правило читать в самом файле, сюда не копировать. Всегда загружаемый профиль — короткий слой `CLAUDE.md` / `AGENTS.md`.
 
-- Структура папки дела и служебные пути: `references/workflow-layout.md`
+- Структура папки дела и служебные пути: `references/workflow-layout.md`; каталог дел для юриста — `tools/case_knowledge/catalog.py`
 - Раннеры: `references/agent-runners.md`
 - История задачи, версии, модели и стоимость: `references/case-audit.md`, `tools/case_audit/`
 - Стиль, business/legal writing, slop, английский: `references/house-style.md`, `references/business-legal-writing.md`, `tools/business_writing/`, `references/anti-slop.md`, `tools/slop_check/`, `references/english-correspondence-style.md`

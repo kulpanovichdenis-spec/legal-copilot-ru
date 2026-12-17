@@ -25,6 +25,9 @@ from pathlib import Path
 
 import yaml
 
+from tools.profile.profile_lib import ProfileRootError, resolve_profile_root
+from tools.workflow_layout import case_card
+
 _HERE = Path(__file__).resolve().parents[2]
 REUSE_HEADING = "Что переиспользовать"
 FIELD_WEIGHTS = {"entities": 3, "task_types": 2, "topics": 2, "products": 2, "case_number": 3}
@@ -180,8 +183,8 @@ def iter_cases(workflow: Path):
     for d in sorted(workflow.iterdir()):
         if not d.is_dir() or d.name.startswith(("_", ".")):
             continue
-        cc = d / "case-context.md"
-        if cc.is_file():
+        cc = case_card(d)
+        if cc:
             yield d, cc
 
 
@@ -191,7 +194,6 @@ def find(query: str, entity: str = "", exclude: str = "", limit: int = 5,
     Дела другой юрисдикции отсекаются (jurisdiction="any" — показать все с пометкой)."""
     root = main_checkout()
     workflow = workflow or root / "workflow"
-    cards = cards if cards is not None else root / "profile" / "knowledge" / "case-studies" / "cards"
     guard_path(workflow)
     if exclude and "_anonymizer" in Path(exclude).as_posix().split("/"):
         raise ForbiddenPath("задача — проект анонимайзера: поиск по другим делам workflow/ запрещён (CLAUDE.md)")
@@ -217,7 +219,9 @@ def find(query: str, entity: str = "", exclude: str = "", limit: int = 5,
         hits.append(Hit("case", str(d), d.name, score, jur, matched, str(meta.get("status", "")),
                         _first(body, "Обновлено:")[:10], subject,
                         section(body, REUSE_HEADING), section(body, *DECISION_HEADINGS, limit=3)))
-    if cards.is_dir() and not eq:
+    if cards is None and not eq:  # при поиске по контрагенту карточки не нужны
+        cards = resolve_profile_root(root) / "knowledge" / "case-studies" / "cards"
+    if not eq and cards.is_dir():
         guard_path(cards)
         for f in sorted(cards.rglob("*.md")):
             meta, body = split_frontmatter(f.read_text(encoding="utf-8", errors="replace"))
@@ -250,9 +254,9 @@ def tags(field_name: str = "", workflow: Path | None = None) -> dict[str, Counte
 
 def check(case: Path) -> list[str]:
     """Проблемы close-out: у закрытого дела нет раздела «Что переиспользовать» или он пуст."""
-    cc = case / "case-context.md" if case.is_dir() else case
-    if not cc.is_file():
-        return [f"нет файла {cc}"]
+    cc = case_card(case) if case.is_dir() else case
+    if cc is None or not cc.is_file():
+        return [f"нет файла case-context.md: {case}"]
     meta, body = split_frontmatter(cc.read_text(encoding="utf-8", errors="replace"))
     problems = []
     if not meta:
@@ -323,7 +327,7 @@ def main(argv: list[str] | None = None) -> int:
         except ForbiddenPath as e:
             print(f"запрещено: {e}", file=sys.stderr)
             return 3
-        except ValueError as e:
+        except (ValueError, ProfileRootError) as e:
             print(f"ошибка: {e}", file=sys.stderr)
             return 2
         if a.json:
