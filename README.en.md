@@ -4,7 +4,7 @@
 
 **Legal Copilot** is a collection of legal playbooks, agent skills and tools for practicing lawyers and in-house teams. It helps a lawyer move from a question and a set of documents to a draft that can be checked against its sources. It also supports matter tracking, deadlines, communication with business teams and reuse of reviewed work.
 
-It works with Claude Cowork, Claude Code, OpenAI Codex and compatible agent environments. **Russian law is the primary jurisdiction.** The playbooks and most supporting materials are in Russian. The workflow design can be adapted to other jurisdictions by replacing the legal rules, sources and review criteria and validating them with local counsel.
+It works with Claude Cowork, Claude Code, OpenAI Codex and compatible agent environments. **Russian law is the primary jurisdiction.** The [skills and playbooks are written in Russian](#why-the-skills-and-playbooks-are-in-russian).
 
 **All outputs are drafts.** A lawyer makes the final decision, approves the result and controls any external action.
 
@@ -19,6 +19,16 @@ A payment clause still says “30 days,” but an amendment replaces *acceptance
 [Capabilities](#capabilities) · [Review agents](#independent-review-agents) · [Integrations](#sources-and-integrations) · [Setup](#installation-and-first-run) · [Usage](#using-legal-copilot) · [License](#license)
 
 > © 2026 Denis Kulpanovich · [kulpanovich@yandex.ru](mailto:kulpanovich@yandex.ru). The **Personal and Legal Professional Use License** permits free personal, educational and individual professional use, including work for an employer or client. Enterprise deployment and commercialization require separate licensing. See the [full terms](LICENSE).
+
+## Why the skills and playbooks are in Russian
+
+I wrote the legal instructions in Russian to use the same terminology I encounter in court decisions, legal scholarship and day-to-day business practice. For example, an English summary might use *claim* for both *претензия* (a demand addressed to the counterparty) and *иск* (a claim brought before a court). The distinction matters when the agent has to choose which document to draft.
+
+My working assumption is that keeping the instructions, source documents and draft in the same language reduces the risk of losing those distinctions in translation. I haven’t tested whether it improves model accuracy.
+
+I also considered writing the technical instructions in English. I kept them in Russian so I can work on a playbook and the instructions that run it without switching languages.
+
+For another jurisdiction, I would keep the workflow structure and work with local lawyers to adapt the terminology, sources and review criteria to their practice.
 
 ## Capabilities
 
