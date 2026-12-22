@@ -22,7 +22,7 @@ import yaml
 
 from tools.case_knowledge.similar import (_first, _values, case_card, guard_path, main_checkout,
                                           norm_jurisdiction, split_frontmatter)
-from tools.workflow_layout import TECH_DIR
+from tools.workflow_layout import TECH_DIR, iter_case_dirs
 
 TEMPLATE = Path(__file__).with_name("catalog.html")
 PLACEHOLDER = "/*__CASES__*/null"
@@ -136,9 +136,8 @@ def _title(body: str) -> str:
 def collect(workflow: Path) -> list[dict]:
     guard_path(workflow)
     out = []
-    for d in sorted(workflow.iterdir()):
-        if not d.is_dir() or d.name.startswith(("_", ".")):
-            continue
+    for d in iter_case_dirs(workflow):
+        rel = d.relative_to(workflow).as_posix()
         cc = case_card(d)
         meta, body = split_frontmatter(cc.read_text(encoding="utf-8", errors="replace")) if cc else ({}, "")
         subject = _first(body, "Предмет:") or _title(body)
@@ -151,7 +150,7 @@ def collect(workflow: Path) -> list[dict]:
         if not created and _DATE_PREFIX.match(d.name):
             problem = "; ".join(x for x in (problem, "ошибка в дате имени папки") if x)
         out.append({
-            "folder": d.name, "path": str(d), "href": quote(d.name) + "/", "created": created,
+            "folder": d.name, "path": str(d), "href": quote(rel) + "/", "created": created,
             "name": _DATE_PREFIX.sub("", d.name).strip() if created else d.name,
             "areas": areas_of(d.name, meta, subject), "status": status_of(meta, has_card),
             "jurisdiction": ", ".join(norm_jurisdiction(j) for j in _values(meta, "jurisdiction") or [""]),

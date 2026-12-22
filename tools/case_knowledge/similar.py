@@ -26,7 +26,7 @@ from pathlib import Path
 import yaml
 
 from tools.profile.profile_lib import ProfileRootError, resolve_profile_root
-from tools.workflow_layout import case_card
+from tools.workflow_layout import case_card, iter_case_dirs
 
 _HERE = Path(__file__).resolve().parents[2]
 REUSE_HEADING = "Что переиспользовать"
@@ -177,12 +177,8 @@ def _score(meta: dict, weights: dict, q: set[str], entity_q: set[str], extra_tex
 
 
 def iter_cases(workflow: Path):
-    """Папки дел верхнего уровня workflow/, кроме служебных (_*, .*)."""
-    if not workflow.is_dir():
-        return
-    for d in sorted(workflow.iterdir()):
-        if not d.is_dir() or d.name.startswith(("_", ".")):
-            continue
+    """Папки дел workflow/ (верхний уровень и карточки в группе 1С), кроме служебных (_*, .*)."""
+    for d in iter_case_dirs(workflow):
         cc = case_card(d)
         if cc:
             yield d, cc

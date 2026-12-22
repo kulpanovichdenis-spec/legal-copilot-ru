@@ -8,6 +8,7 @@ import hashlib
 import json
 from os.path import relpath
 from pathlib import Path
+import sys
 import uuid
 
 from tools.workflow_layout import TECH_DIR, case_card, technical_path
@@ -239,6 +240,18 @@ def codex_pricing(model: str) -> dict | None:
             "per_million": rates}
 
 
+def codex_title_hint(case: str) -> str:
+    return (
+        f"Имя чата: {case}\n"
+        "Только если текущий чат посвящён этому делу. Пропусти общие вопросы, попутные правки, "
+        "совпадающее имя и название, которое дал юрист. "
+        "Codex не показывает автора названия: в новом чате считай его автоматическим и не спрашивай; "
+        "спроси юриста, только если чат старый и название похоже на данное вручную. "
+        "В Codex Desktop вызови mcp__codex_app__set_thread_title для текущего чата "
+        "(title — точное имя папки вместе с датой). Если инструмент недоступен, сообщи имя юристу."
+    )
+
+
 def bind_codex(task: Path, *, sessions_root: Path | None = None,
                session_id: str | None = None, turn_id: str | None = None) -> dict:
     session_id = session_id or __import__("os").environ.get("CODEX_SESSION_ID")
@@ -455,6 +468,10 @@ def import_openai(task: Path, path: Path, *, run_id: str, pricing: dict | None =
 
 
 def main() -> int:
+    # Имя папки дела агент берёт из вывода: в cp1251 (канал в Windows) кириллица портится.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=["event", "document", "bind-codex", "import-codex", "bind-claude",
                                                    "import-claude", "import-openai", "report", "sync", "validate"])
@@ -491,10 +508,13 @@ def main() -> int:
             sync(task)
         elif args.command == "bind-codex":
             bind_codex(task, session_id=args.session_id, turn_id=args.turn_id)
+            print("OK: привязка Codex сохранена, расход запишет Stop-хук")
+            print(codex_title_hint(task.name))
         elif args.command == "bind-claude":
-            from tools.case_audit.claude_code import bind
+            from tools.case_audit.claude_code import bind, title_hint
             bind(task, args.session_id)
             print("OK: сессия Claude Code привязана; расход запишет Stop-хук")
+            print(title_hint(task.name))
         elif args.command == "import-claude":
             from tools.case_audit.claude_code import import_session
             import os

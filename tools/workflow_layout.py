@@ -3,6 +3,41 @@ from pathlib import Path
 import argparse
 
 TECH_DIR = "_llm"
+# Папки-группы внутри workflow/: дело — не сама папка, а каждая её подпапка.
+# «1С» — задачи по документам, открытым из 1С (режим 1С); имя карточки — идентификаторы документа.
+GROUP_DIRS = ("1С", "1C")  # кириллическая и латинская «С»
+ONE_C_DIR = "1С"
+
+
+def _is_service(name: str) -> bool:
+    return name.startswith(("_", "."))
+
+
+def iter_case_dirs(workflow: Path):
+    """Case folders: top level of workflow/ plus subfolders of group folders (1С); service (_*, .*) skipped."""
+    workflow = Path(workflow)
+    if not workflow.is_dir():
+        return
+    for d in sorted(workflow.iterdir()):
+        if not d.is_dir() or _is_service(d.name):
+            continue
+        if d.name in GROUP_DIRS:
+            for sub in sorted(d.iterdir()):
+                if sub.is_dir() and not _is_service(sub.name):
+                    yield sub
+            continue
+        yield d
+
+
+def case_rel_of(parts: tuple[str, ...]) -> str | None:
+    """Case folder (relative to workflow/, posix) for a path given by its parts relative to workflow/."""
+    if not parts or _is_service(parts[0]):
+        return None
+    if parts[0] in GROUP_DIRS:
+        if len(parts) < 2 or _is_service(parts[1]):
+            return None
+        return f"{parts[0]}/{parts[1]}"
+    return parts[0]
 
 
 def case_for_artifact(path: Path) -> Path:

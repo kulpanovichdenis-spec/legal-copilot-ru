@@ -101,15 +101,21 @@ def is_available(lang: str = DEFAULT_LANG) -> bool:
 
 
 def ocr_pdf_pages(path: str | Path, *, lang: str = DEFAULT_LANG,
-                  dpi: int = DEFAULT_DPI) -> list[str]:
-    """Текст каждой страницы PDF (список по номерам страниц, с нуля)."""
+                  dpi: int = DEFAULT_DPI, only: set[int] | None = None) -> list[str]:
+    """Текст каждой страницы PDF (список по номерам страниц, с нуля).
+
+    only — индексы страниц для распознавания; остальные вернутся пустой строкой.
+    """
     import fitz
     from PIL import Image
 
     engine = _engine(lang)
     pages: list[str] = []
     with fitz.open(str(path)) as doc:
-        for page in doc:
+        for index, page in enumerate(doc):
+            if only is not None and index not in only:
+                pages.append("")
+                continue
             pix = page.get_pixmap(dpi=dpi)
             img = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
             pages.append(engine.image_to_string(img, lang=lang))

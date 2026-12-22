@@ -19,6 +19,14 @@ from pathlib import Path
 
 from tools.case_audit.ledger import CODEX_ID_RE, ROOT, append, records, sync
 
+
+def title_hint(case: str) -> str:
+    """Reminder for the agent: the chat is named after the case folder (CLAUDE.md)."""
+    return (f"Имя чата: если этот чат посвящён делу «{case}», назвать его точно как папку дела "
+            "(set_session_title, session_id «self»). Не переименовывать, если имя уже такое, название "
+            "дал сам юрист или правка в деле попутная.")
+
+
 SESSION_RE = CODEX_ID_RE
 BINDINGS = ROOT / "workflow" / "_case_audit_bindings" / "claude"
 PROJECTS_ROOT = Path.home() / ".claude" / "projects"

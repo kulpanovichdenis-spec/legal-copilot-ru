@@ -288,10 +288,35 @@ def _field(p, instr, *, size, grey=False):
             r._element.append(t)
 
 
+def _hyphenation(doc):
+    """Автопереносы Word: без них выравнивание по ширине растягивает пробелы.
+
+    Язык текста — русский: в шаблоне python-docx стоит en-US, и русские слова не переносятся.
+    Слова прописными и заголовки не переносятся."""
+    settings = doc.settings.element
+    anchor = settings.find(qn("w:defaultTabStop"))  # порядок элементов задан схемой OOXML
+    for tag in ("w:doNotHyphenateCaps", "w:autoHyphenation"):
+        el = OxmlElement(tag)
+        el.set(qn("w:val"), "true")
+        anchor.addnext(el)
+    for lang in doc.styles.element.iter(qn("w:lang")):
+        lang.set(qn("w:val"), "ru-RU")
+    for name in ("Title", "Heading 1", "Heading 2"):
+        ppr = doc.styles[name].element.get_or_add_pPr()
+        el = OxmlElement("w:suppressAutoHyphens")
+        ppr.insert_element_before(
+            el, "w:kinsoku", "w:wordWrap", "w:overflowPunct", "w:topLinePunct", "w:autoSpaceDE",
+            "w:autoSpaceDN", "w:bidi", "w:adjustRightInd", "w:snapToGrid", "w:spacing", "w:ind",
+            "w:contextualSpacing", "w:mirrorIndents", "w:suppressOverlap", "w:jc", "w:textDirection",
+            "w:textAlignment", "w:textboxTightWrap", "w:outlineLvl", "w:divId", "w:cnfStyle",
+            "w:rPr", "w:sectPr", "w:pPrChange")
+
+
 # ---------- базовый документ ----------
 
 class _BaseDoc:
     P: dict = CONTRACT
+    ALIGN = WD_ALIGN_PARAGRAPH.JUSTIFY
 
     def __init__(self, *, body_pt: float | None = None, margins_cm: tuple | None = None):
         self.p = dict(self.P)
@@ -310,6 +335,8 @@ class _BaseDoc:
         _style(self.doc, "Title", size=p["title_pt"], bold=True, after=4, keep_next=True)
         _style(self.doc, "Heading 1", size=p["h1_pt"], bold=True, before=14, after=6, keep_next=True)
         _style(self.doc, "Heading 2", size=p["h2_pt"], bold=True, before=6, after=3, keep_next=True)
+        if self.ALIGN == WD_ALIGN_PARAGRAPH.JUSTIFY:  # варианты по левому краю переносов не требуют
+            _hyphenation(self.doc)
 
     @property
     def body_width_cm(self) -> float:
@@ -1145,6 +1172,11 @@ def selftest() -> int:
         styles = z.read("word/styles.xml").decode("utf8")
         header = "".join(z.read(n).decode("utf8") for n in z.namelist() if "header" in n)
         footer = "".join(z.read(n).decode("utf8") for n in z.namelist() if "footer" in n)
+        hyphenated = "<w:autoHyphenation" in z.read("word/settings.xml").decode("utf8")
+        if hyphenated != ("w:jc w:val=\"both\"" in xml):
+            problems.append(f"{name}: автопереносы {hyphenated} не соответствуют выравниванию по ширине")
+        if hyphenated and '<w:lang w:val="ru-RU"' not in styles:
+            problems.append(f"{name}: язык текста не русский — Word не перенесёт слова")
         if "<w:numPr>" in xml:
             problems.append(f"{name}: автонумерация Word (numPr) — запрещена")
         runs = re.findall(r"<w:rPr>(.*?)</w:rPr>", xml, re.S)

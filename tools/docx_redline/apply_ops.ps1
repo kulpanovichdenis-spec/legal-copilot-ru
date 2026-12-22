@@ -3,6 +3,8 @@
 # Запуск: powershell -NoProfile -ExecutionPolicy Bypass -File tools/docx_redline/apply_ops.ps1 `
 #   -Src <форма.docx> -Out <форма rev1 (редлайн).docx> -OpsPath <ops.json> [-Author "<имя>"] [-Initials "<инициалы>"] [-LogPath <лог>]
 # Нумерация абзацев для поля p: тот же скрипт с -List (только чтение исходника).
+# Живой документ, открытый у юриста в Word: -Live [-Doc "<имя или путь>"] вместо -Src/-Out — правки прямо в открытый
+#   документ, одной записью отмены (Ctrl+Z снимает все), без сохранения файла (сохранить сразу — ключ -Save).
 # Формат ops.json и правила — tools/docx_redline/README.md; где применять — references/docx-generation.md, «Редлайн».
 # Ловушка PowerShell: имена переменных без учёта регистра, поэтому внутри ни одна переменная не повторяет имя параметра.
 param(
@@ -13,7 +15,10 @@ param(
   [string]$Author,
   [string]$Initials,
   [switch]$List,
-  [switch]$Overwrite
+  [switch]$Overwrite,
+  [switch]$Live,
+  [string]$Doc,
+  [switch]$Save
 )
 $ErrorActionPreference = 'Stop'
 try { [Console]::OutputEncoding = New-Object Text.UTF8Encoding($false) } catch {}
@@ -62,23 +67,36 @@ function Find-Occurrence([string]$hay, [string]$needle, [int]$occNo) {
   $idx
 }
 
-if (-not $Src) { throw 'Не задан -Src' }
-$srcFull = Get-FullPath $Src
-if (-not (Test-Path -LiteralPath $srcFull)) { throw "Нет файла: $srcFull" }
+if ($Live) {
+  . (Join-Path $PSScriptRoot 'live_common.ps1')
+  if ($Src -or $Out) { throw 'С -Live не задаются -Src и -Out: правки идут в открытый документ (выбор — -Doc)' }
+} else {
+  if (-not $Src) { throw 'Не задан -Src' }
+  $srcFull = Get-FullPath $Src
+  if (-not (Test-Path -LiteralPath $srcFull)) { throw "Нет файла: $srcFull" }
+}
 
 $logLines = New-Object System.Collections.Generic.List[string]
 function Write-Log([string]$line) { $logLines.Add($line); Write-Output $line }
 
-$word = New-Object -ComObject Word.Application
-$word.Visible = $false
-$word.DisplayAlerts = 0
+$word = $null
 $savedName = $null; $savedInitials = $null; $savedLocal = $null
 $d = $null
 $outFull = $null
 $saved = $false
+$prevTrack = $null; $prevTrackFmt = $null
+$undoOpen = $false; $editsStarted = $false
 try {
+  if ($Live) {
+    # Уже запущенный Word юриста: не скрываем, не закрываем, не выходим.
+    $word = Get-RunningWord
+  } else {
+    $word = New-Object -ComObject Word.Application
+    $word.Visible = $false
+    $word.DisplayAlerts = 0
+  }
   if ($List) {
-    $d = $word.Documents.Open($srcFull, $false, $true, $false)
+    $d = if ($Live) { Get-LiveDocument $word $Doc } else { $word.Documents.Open($srcFull, $false, $true, $false) }
     $n = 0
     foreach ($para in $d.Paragraphs) {
       $n++
@@ -92,18 +110,27 @@ try {
     return
   }
 
-  if (-not $Out) { throw 'Не задан -Out' }
   if (-not $OpsPath) { throw 'Не задан -OpsPath' }
-  $outFull = Get-FullPath $Out
-  if ($outFull -eq $srcFull) { throw '-Out совпадает с -Src: правки вносятся только в копию' }
-  if ((Test-Path -LiteralPath $outFull) -and -not $Overwrite) { throw "Файл уже есть: $outFull (перезапись — ключ -Overwrite)" }
-  if ($Overwrite -and (Test-FileLocked $outFull)) {
-    $busy = $outFull
-    $outFull = Get-NextFreeName $outFull
-    Write-Output ("Выходной файл занят (открыт в Word?): {0}. Сохраняю как: {1}" -f $busy, $outFull)
+  if ($Live) {
+    $d = Get-LiveDocument $word $Doc
+    $outFull = $d.FullName
+    $srcFull = $d.FullName
+  } else {
+    if (-not $Out) { throw 'Не задан -Out' }
+    $outFull = Get-FullPath $Out
+    if ($outFull -eq $srcFull) { throw '-Out совпадает с -Src: правки вносятся только в копию' }
+    if ((Test-Path -LiteralPath $outFull) -and -not $Overwrite) { throw "Файл уже есть: $outFull (перезапись — ключ -Overwrite)" }
+    if ($Overwrite -and (Test-FileLocked $outFull)) {
+      $busy = $outFull
+      $outFull = Get-NextFreeName $outFull
+      Write-Output ("Выходной файл занят (открыт в Word?): {0}. Сохраняю как: {1}" -f $busy, $outFull)
+    }
   }
   $logFull = if ($LogPath) {
     Get-FullPath $LogPath
+  } elseif ($Live -and -not $d.Path) {
+    # Документ ещё не сохранён в файл: лог во временную папку.
+    Join-Path ([IO.Path]::GetTempPath()) ('apply_ops-live-' + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.ops.log')
   } else {
     $workflow = (Get-FullPath (Join-Path $PSScriptRoot '../../workflow')).TrimEnd('\') + '\'
     if ($outFull.StartsWith($workflow, [StringComparison]::OrdinalIgnoreCase)) {
@@ -112,7 +139,8 @@ try {
       $parts = @()
     }
     if ($parts.Count -ge 2 -and $parts[0] -notmatch '^[_.]') {
-      $caseRoot = Join-Path $workflow $parts[0]
+      # Группа «1С» (tools/workflow_layout.py, GROUP_DIRS): дело — её подпапка.
+      $caseRoot = if ($parts[0] -cin @('1С', '1C') -and $parts.Count -ge 3) { Join-Path (Join-Path $workflow $parts[0]) $parts[1] } else { Join-Path $workflow $parts[0] }
       $run = Join-Path $caseRoot ("_llm/runs/" + [Guid]::NewGuid().ToString("N") + "/logs")
       [void][IO.Directory]::CreateDirectory($run)
       Join-Path $run ([IO.Path]::GetFileNameWithoutExtension($outFull) + '.ops.log')
@@ -126,8 +154,10 @@ try {
   $opList = @(if ($parsed -is [array]) { $parsed } else { $parsed.ops })
   if ($opList.Count -eq 0) { throw 'В ops.json нет операций' }
 
-  Copy-Item -LiteralPath $srcFull -Destination $outFull -Force
-  $d = $word.Documents.Open($outFull, $false, $false, $false)
+  if (-not $Live) {
+    Copy-Item -LiteralPath $srcFull -Destination $outFull -Force
+    $d = $word.Documents.Open($outFull, $false, $false, $false)
+  }
 
   # Снимок абзацев до правок: все позиции считаются по исходнику.
   $paras = New-Object System.Collections.Generic.List[object]
@@ -243,8 +273,14 @@ try {
   }
   Write-Log ("author: {0}" -f $word.UserName)
 
+  $prevTrack = $d.TrackRevisions; $prevTrackFmt = $d.TrackFormatting
   $d.TrackRevisions = $true
   $d.TrackFormatting = $false
+  if ($Live) {
+    # Все правки — одна запись в истории отмены Word: юрист снимает их одним Ctrl+Z.
+    try { $word.UndoRecord.StartCustomRecord('Правки агента (apply_ops)'); $undoOpen = $true } catch {}
+  }
+  $editsStarted = $true
 
   # С конца документа к началу: правка не сдвигает позиции ещё не применённых правок.
   $ordered = $plan | Sort-Object @{ Expression = 'Key'; Descending = $true }, @{ Expression = 'Prio'; Descending = $false }
@@ -312,25 +348,43 @@ try {
     Write-Log ("{0}: ok [{1}..{2}]{3}" -f $it.Tag, $it.S, $it.E, $(if ($it.Comment) { ' +comment' } else { '' }))
   }
 
-  $d.Save()
+  if ($undoOpen) { $word.UndoRecord.EndCustomRecord(); $undoOpen = $false }
+  if (-not $Live -or $Save) {
+    $d.Save()
+    Write-Log ("saved: {0}; revisions: {1}; comments: {2}" -f $outFull, $d.Revisions.Count, $d.Comments.Count)
+  } else {
+    Write-Log ("live, не сохранено: {0}; revisions: {1}; comments: {2}" -f $outFull, $d.Revisions.Count, $d.Comments.Count)
+  }
   $saved = $true
-  Write-Log ("saved: {0}; revisions: {1}; comments: {2}" -f $outFull, $d.Revisions.Count, $d.Comments.Count)
 }
 catch {
   Write-Log ("ERROR: " + $_.Exception.Message)
   $failed = $_
+  # Живой документ: сбой посреди правок — откатить уже внесённое, частичного результата не оставлять.
+  if ($Live -and $editsStarted -and $d) {
+    $undone = $false
+    if ($undoOpen) { try { $word.UndoRecord.EndCustomRecord() } catch {}; $undoOpen = $false; try { $undone = [bool]$d.Undo(1) } catch {} }
+    if ($undone) { Write-Log 'live: внесённые до сбоя правки отменены' } else { Write-Log 'live: откатить правки не удалось — отменить вручную (Ctrl+Z) или закрыть документ без сохранения' }
+  }
 }
 finally {
-  if ($d) { try { $d.Close([ref]0) } catch {} }
+  if ($undoOpen) { try { $word.UndoRecord.EndCustomRecord() } catch {} }
+  if ($Live) {
+    if ($d -and $null -ne $prevTrack) { try { $d.TrackRevisions = $prevTrack; $d.TrackFormatting = $prevTrackFmt } catch {} }
+  } elseif ($d) { try { $d.Close([ref]0) } catch {} }
   if ($Author -and $null -ne $savedName) {
     $word.UserName = $savedName
     $word.UserInitials = $savedInitials
     $word.Options.UseLocalUserInfo = $savedLocal
   }
-  $word.Quit()
-  [void][Runtime.InteropServices.Marshal]::ReleaseComObject($word)
-  if (-not $List) {
+  if ($word) {
+    if (-not $Live) { $word.Quit() }
+    [void][Runtime.InteropServices.Marshal]::ReleaseComObject($word)
+  }
+  if (-not $List -and -not $Live) {
     if (-not $saved -and $outFull -and (Test-Path -LiteralPath $outFull)) { Remove-Item -LiteralPath $outFull -Force }
+  }
+  if (-not $List) {
     if ($logFull) { [IO.File]::WriteAllLines($logFull, $logLines, (New-Object Text.UTF8Encoding($true))) }
   }
 }

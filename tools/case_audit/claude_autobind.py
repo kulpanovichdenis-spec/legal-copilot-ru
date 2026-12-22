@@ -12,7 +12,8 @@ binds automatically:
 
 A case is a direct subfolder of ``workflow/`` whose name does not start with ``_`` (service
 folders and anonymizer projects are excluded). Nothing happens if the latest binding of the
-session already points to that case. The hook never blocks the tool: any problem → exit 0.
+session already points to that case. On a new binding the agent is also reminded to name the
+chat after the case folder: a hook cannot rename the chat itself. The hook never blocks the tool: any problem → exit 0.
 """
 from __future__ import annotations
 
@@ -25,13 +26,14 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from tools.case_audit.claude_code import BINDINGS, SESSION_RE, bind, bindings_for  # noqa: E402
+from tools.case_audit.claude_code import BINDINGS, SESSION_RE, bind, bindings_for, title_hint  # noqa: E402
+from tools.workflow_layout import case_rel_of  # noqa: E402
 
 WRITE_TOOLS = {"Write", "Edit", "MultiEdit", "NotebookEdit"}
 SHELL_TOOLS = {"Bash", "PowerShell"}
 READ_ONLY = re.compile(r"^\s*(cat|head|tail|sed\s+-n|grep|rg|ls|dir|find|wc|Get-Content|Get-ChildItem|Select-String)\b",
                        re.I)
-CASE_IN_TEXT = re.compile(r"workflow[\\/]+([^\\/\"'\r\n]+?)(?=[\\/\"'\r\n]|$)")
+CASE_IN_TEXT = re.compile(r"workflow[\\/]+([^\\/\"'\r\n]+?)(?:[\\/]+([^\\/\"'\r\n]+?))?(?=[\\/\"'\r\n]|$)")
 
 
 def case_of_path(path: str, workflow: Path) -> str | None:
@@ -41,15 +43,16 @@ def case_of_path(path: str, workflow: Path) -> str | None:
         return None
     if len(rel.parts) < 2:  # the file is the folder itself or a file in workflow/ root
         return None
-    name = rel.parts[0]
-    return name if not name.startswith("_") and (workflow / name).is_dir() else None
+    name = case_rel_of(rel.parts[:-1])
+    return name if name and (workflow / name).is_dir() else None
 
 
 def cases_in_command(command: str, workflow: Path) -> set[str]:
     found = set()
-    for name in CASE_IN_TEXT.findall(command):
-        name = name.strip()
-        if name and not name.startswith("_") and (workflow / name).is_dir():
+    for first, second in CASE_IN_TEXT.findall(command):
+        parts = tuple(x.strip() for x in (first, second) if x.strip())
+        name = case_rel_of(parts)
+        if name and (workflow / name).is_dir():
             found.add(name)
     return found
 
@@ -86,6 +89,13 @@ def autobind(payload: dict, *, workflow: Path | None = None, bindings: Path = BI
     return case
 
 
+def hook_output(case: str) -> dict:
+    return {
+        "systemMessage": f"Учёт стоимости: сессия привязана к делу «{case}»",
+        "hookSpecificOutput": {"hookEventName": "PostToolUse", "additionalContext": title_hint(case)},
+    }
+
+
 def main() -> int:
     try:
         raw = sys.stdin.buffer.read() if sys.stdin is not None else b""
@@ -95,8 +105,7 @@ def main() -> int:
         print(f"case-audit autobind: {exc}", file=sys.stderr)
         return 0
     if case:
-        print(json.dumps({"systemMessage": f"Учёт стоимости: сессия привязана к делу «{case}»"},
-                         ensure_ascii=True))
+        print(json.dumps(hook_output(case), ensure_ascii=True))
     return 0
 
 
