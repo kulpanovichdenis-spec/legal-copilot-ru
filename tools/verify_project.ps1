@@ -47,7 +47,27 @@ Invoke-IfPresent "tools/skill_eval/run.py" "Skill eval selftest" { python tools/
 Invoke-IfPresent "tests/skill-evals" "Skill evals (auto gate)" { python tools/skill_eval/run.py tests/skill-evals/ --auto-only }
 $hasUnitTests = @(Get-ChildItem -Path tools -Recurse -Filter "test_*.py" -ErrorAction SilentlyContinue).Count -gt 0
 if ($hasUnitTests) {
-    Invoke-Checked "Python tests" { python -m pytest tools -q }
+    # Update and migration tests start many git processes; run them alongside the rest.
+    Write-Output "=== Python tests ==="
+    $parts = @(
+        @("tools", "--ignore=tools/self_update"),
+        @("tools/self_update/test_update.py"),
+        @("tools/self_update", "--ignore=tools/self_update/test_update.py")
+    )
+    $jobs = foreach ($part in $parts) {
+        Start-Job -ArgumentList (Get-Location).Path, $part -ScriptBlock {
+            param($root, $testArgs)
+            Set-Location -LiteralPath $root
+            python -m pytest @testArgs -q -p no:cacheprovider
+            "PYTEST_EXIT=$LASTEXITCODE"
+        }
+    }
+    $output = @($jobs | Wait-Job | Receive-Job -ErrorAction SilentlyContinue)
+    $jobs | Remove-Job
+    $output | ForEach-Object { Write-Output $_ }
+    if (@($output | Where-Object { $_ -eq "PYTEST_EXIT=0" }).Count -ne $parts.Count) {
+        throw "Python tests failed"
+    }
 } else {
     Write-Output "=== Python tests === (skipped: no unit tests)"
 }

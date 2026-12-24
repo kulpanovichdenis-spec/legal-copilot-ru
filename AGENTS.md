@@ -32,6 +32,7 @@
 
 ## Codex
 
+- Установка и обновление самого Copilot — только через навыки. «Установи/разверни Legal Copilot» → `skills/setup/SKILL.md`. «Вышло обновление», «что изменилось», «обнови папку», «сохрани мои настройки» (про Copilot, а не про документ дела) → `skills/self-update/SKILL.md`. Если `.agents/skills` нет, прочитать эти файлы напрямую из `skills/`. Не сравнивать папки самостоятельно, не клонировать проект во временную папку и не требовать ручного архива.
 - Канонические skills находятся в `skills/`; Codex обнаруживает их через локальную junction `.agents/skills`, создаваемую командой `powershell -ExecutionPolicy Bypass -File tools/setup_codex_skills.ps1`.
 - Проектные subagents находятся в `.codex/agents/`; проверяющие агенты работают в техническом read-only sandbox.
 - MCP `legal-overlay` в `.codex/config.toml` — единая локальная точка. Подключения и секреты живут в `profile/settings/`; их значения не читать и не выводить.

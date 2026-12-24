@@ -19,6 +19,14 @@ if (Test-Path -LiteralPath $linkPath) {
         throw "$linkPath уже существует и не является ссылкой. Удалите или переместите его вручную после проверки."
     }
 
+    # The project folder was moved or renamed: the link is dangling and holds no data.
+    if (-not (Test-Path -LiteralPath $target)) {
+        [System.IO.Directory]::Delete($linkPath)
+        New-Item -ItemType Junction -Path $linkPath -Target $skillsRoot | Out-Null
+        Write-Output "OK: relinked $linkPath -> $skillsRoot"
+        exit 0
+    }
+
     $resolvedTarget = (Resolve-Path -LiteralPath $target).Path
     if ($resolvedTarget -ne $skillsRoot) {
         throw "$linkPath указывает на $resolvedTarget, ожидалось $skillsRoot. Скрипт ничего не заменил."

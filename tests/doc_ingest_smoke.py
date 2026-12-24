@@ -83,13 +83,14 @@ def main() -> int:
     print(f"PROJECT_ROOT: {PROJECT_ROOT}")
     print(f"")
 
+    # Только файлы, которые есть и в публичной версии: проверку запускает self-update у пользователей.
     test_files = [
         # Markdown (markitdown ожидается)
         PROJECT_ROOT / "README.md",
         PROJECT_ROOT / "CLAUDE.md",
         PROJECT_ROOT / "SETUP.md",
-        PROJECT_ROOT / "logs" / "roadmap.md",
-        PROJECT_ROOT / "logs" / "external-tools-research.md",
+        PROJECT_ROOT / "AGENTS.md",
+        PROJECT_ROOT / "INSTALL-SPLIT.md",
         PROJECT_ROOT / "references" / "document-ingestion.md",
         # Text (markitdown ожидается; .txt не в safe-list, fallback markitdown)
         PROJECT_ROOT / "requirements.txt",

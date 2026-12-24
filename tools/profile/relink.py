@@ -114,7 +114,7 @@ def relink(user: str | None = None) -> dict:
     bv = base_version()
     data["base_version"] = bv["hash"]
     data["base_version_date"] = bv["date"]
-    data.setdefault("location", str(profile))
+    data["location"] = str(profile)  # после переноса папки путь другой
     if user is not None and user.strip():
         data["user"] = user.strip()
     save_profile_yaml(data)

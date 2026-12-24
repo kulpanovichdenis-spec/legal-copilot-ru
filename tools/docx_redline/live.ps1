@@ -61,10 +61,14 @@ try {
       $k++
       $mark = if ($x.FullName -eq $activeName) { '*' } else { ' ' }
       $state = if ($x.Path) { if ($x.Saved) { 'сохранён' } else { 'есть несохранённые изменения' } } else { 'новый, ещё не сохранён в файл' }
+      if ($x.ReadOnly) { $state += '; ТОЛЬКО ДЛЯ ЧТЕНИЯ' }
       Write-Output ("{0} [{1}] {2} ({3})" -f $mark, $k, $x.FullName, $state)
     }
   }
   $d = Get-LiveDocument $word $Doc
+  if ($d.ReadOnly) {
+    Write-Output 'ВНИМАНИЕ: документ открыт ТОЛЬКО ДЛЯ ЧТЕНИЯ, правки на месте не сохранятся. До правок сказать юристу: переоткрыть для редактирования.'
+  }
   if (-not $Selection) {
     Write-Output ("Документ: {0}" -f $d.FullName)
     Write-Output ("Абзацев: {0}; режим исправлений: {1}; исправлений: {2}; комментариев: {3}" -f $d.Paragraphs.Count, $(if ($d.TrackRevisions) { 'вкл' } else { 'выкл' }), $d.Revisions.Count, $d.Comments.Count)

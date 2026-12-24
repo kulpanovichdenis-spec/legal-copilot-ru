@@ -226,7 +226,13 @@ See `references/query-cookbook.md` for routing, `references/source-hierarchy.md`
 
 The automated setup targets Windows. On other operating systems, check commands and dependencies for compatibility before proceeding.
 
-Clone the repository with Git. Managed installation and updates need Git metadata, so avoid Download ZIP.
+Open Codex or Claude Code in any folder and send this request:
+
+> Install Legal Copilot using https://github.com/kulpanovichdenis-spec/legal-copilot-ru/blob/main/SETUP.md. Start with step 0.
+
+The agent checks for Git, offers to install it if needed, then downloads and configures the project. No GitHub account is required. Avoid Download ZIP because it has no version history and cannot be updated.
+
+To clone the repository yourself:
 
 ```powershell
 git clone https://github.com/kulpanovichdenis-spec/legal-copilot-ru.git legal-copilot
@@ -250,6 +256,12 @@ In an existing installation, ask the agent to check for and install updates.
 > Проверь обновление и установи.
 
 The `self-update` skill shows the changes and asks for confirmation before applying them. Updates preserve working documents in `workflow/` and user settings in `profile/`.
+
+If your folder came from a ZIP archive or an old source, send this request from any folder:
+
+> Check my Legal Copilot folder using https://github.com/kulpanovichdenis-spec/legal-copilot-ru/blob/main/SETUP.md, step 0. If it cannot be updated, offer a migration and keep my settings and documents.
+
+The agent prepares an updatable copy next to it, transfers your data and verifies it. The old folder stays unchanged.
 
 ## Using Legal Copilot
 

@@ -84,6 +84,33 @@ class DaemonLock:
         self.handle = None
 
 
+def daemon_running(state_root: Path) -> bool:
+    """Держит ли кто-то daemon.lock. Файл не создаётся и не меняется."""
+    path = Path(state_root) / "daemon.lock"
+    try:
+        handle = path.open("r+b")
+    except FileNotFoundError:
+        return False
+    except OSError:
+        return True
+    with handle:
+        try:
+            if os.name == "nt":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+        except OSError:
+            return True
+    return False
+
+
 def safe_log(runtime: RuntimePaths, message: str) -> None:
     runtime.state_root.mkdir(parents=True, exist_ok=True)
     line = f"{dt.datetime.now().isoformat(timespec='seconds')} {message}"

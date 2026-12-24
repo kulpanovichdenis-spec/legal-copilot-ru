@@ -30,14 +30,86 @@
 5. Не записывать машинные пути, версии локальных баз, имена пользователя или сведения о подключениях в публичные файлы репозитория.
 6. При ошибке остановиться, показать фактический результат и не отмечать шаг как выполненный.
 
+## Шаг 0. До скачивания проекта
+
+Этот шаг агент выполняет по ссылке на этот файл, когда проекта на компьютере ещё нет.
+Локальных навыков в этот момент тоже нет, поэтому всё нужное записано здесь.
+Диагностика ничего не меняет.
+
+### 0.1. Найти Git
+
+```powershell
+# git-lookup
+$git = (Get-Command git -ErrorAction SilentlyContinue).Source
+if (-not $git) {
+    $roots = @("$env:ProgramFiles\Git", "${env:ProgramFiles(x86)}\Git", "$env:LOCALAPPDATA\Programs\Git")
+    foreach ($key in "HKLM:\SOFTWARE\GitForWindows", "HKCU:\SOFTWARE\GitForWindows") {
+        $found = (Get-ItemProperty $key -ErrorAction SilentlyContinue).InstallPath
+        if ($found) { $roots = @($found) + $roots }
+    }
+    $git = $roots | ForEach-Object { Join-Path $_ "cmd\git.exe" } | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if ($git) { $env:PATH = (Split-Path $git) + ";" + $env:PATH }
+}
+if ($git) { "Git: $git"; & $git --version } else { "Git: not found" }
+```
+
+- **Git найден** — использовать его, не переустанавливать. Если он нашёлся только в папке
+  установки, `PATH` исправлен лишь для текущей команды: повторять поиск в следующих командах
+  или предложить перезапустить Codex или Claude.
+- **Git не найден** — спросить: «Для установки и последующих обновлений нужен бесплатный Git.
+  Установить его на этот компьютер?» После согласия, если есть WinGet
+  (`Get-Command winget`):
+
+  ```powershell
+  winget install --id Git.Git -e --source winget
+  ```
+
+  Нет WinGet — дать ссылку `https://git-scm.com/install/windows`. Запрос UAC подтверждает
+  пользователь. После установки повторить поиск, а не установку.
+- **Отказ, запрет ИТ или ошибка** — остановиться. Сказать, что проект не установлен, файлы
+  не менялись и что осталось сделать: например, попросить ИТ поставить Git for Windows.
+
+### 0.2. Проверить папки
+
+Узнать у пользователя или по запросу, куда ставить (по умолчанию рабочий стол), и посмотреть,
+нет ли там уже установленной копии: папки, где есть `skills\contract-review\SKILL.md`.
+Копий несколько, а запрос не указывает нужную — показать пути и дать выбрать.
+Для каждой найденной копии:
+
+```powershell
+git -C "<папка>" rev-parse --show-toplevel
+git -C "<папка>" config --get remote.origin.url
+git -C "<папка>" branch --show-current
+```
+
+Логин и токен из адреса пользователю не показывать.
+
+| Что обнаружено | Что делать |
+|---|---|
+| Папки нет или она пуста | Новая установка, 0.3 |
+| Корень совпадает с папкой, источник `legal-copilot-ru`, ветка `main` | Уже установлено: не клонировать; продолжить с шага 1 или обновить навыком `self-update` |
+| Copilot без истории Git или корень указывает на родительскую папку | Переход: `INSTALL-SPLIT.md`, «Переход со старой папки» |
+| Copilot из прежнего источника `kulpanovichdenis-spec/legal-copilot-ru` | Проверить доступ: `git -C "<папка>" ls-remote origin`. Доступа нет — тот же переход; доступ есть — обновлять навыком `self-update` из этой папки |
+| Чужой проект, ошибка чтения истории, другая ветка | Ничего не менять, назвать расхождение |
+
+### 0.3. Скачать проект
+
+Аккаунт GitHub, токен и настройка авторства не нужны. Путь — явный и свободный:
+
+```powershell
+git clone https://github.com/kulpanovichdenis-spec/legal-copilot-ru.git "<свободная папка>"
+```
+
+Дальше выполнять шаги ниже из новой папки. В конце попросить пользователя открыть её
+в Codex или Claude: навыки подключаются при открытии папки проекта.
+
 ## Шаги базового развёртывания
 
 ### Шаг 1. Диагностика окружения
 
-Из корня проекта проверить обязательные компоненты:
+Git должен быть найден по шагу 0.1. Из корня проекта проверить обязательные компоненты:
 
 ```powershell
-"=== git ==="; (Get-Command git -ErrorAction SilentlyContinue).Source
 "=== python ==="; (Get-Command python -ErrorAction SilentlyContinue).Source
 "=== powershell ==="; $PSVersionTable.PSVersion
 "=== tesseract ==="; (Get-Command tesseract -ErrorAction SilentlyContinue).Source; Test-Path "C:\Program Files\Tesseract-OCR\tesseract.exe"
@@ -50,9 +122,10 @@
 
 Штатное развёртывание выполняется из `git clone`, а не из GitHub Download ZIP:
 git-метаданные нужны для обновлений, определения основного checkout и безопасной
-работы из worktree. Если `.git` отсутствует, остановиться и предложить заново
-клонировать репозиторий по `INSTALL-SPLIT.md`; не сообщать, что управляемая
-установка завершена.
+работы из worktree. Если истории Git нет, остановить настройку и предложить
+однократный переход по `INSTALL-SPLIT.md`, «Переход со старой папки»; не сообщать,
+что управляемая установка завершена. Повторный запуск на готовой копии проверяет
+её и ничего не скачивает заново.
 
 ### Шаг 1а. Профиль пользователя
 
@@ -207,6 +280,15 @@ powershell -ExecutionPolicy Bypass -File tools/verify_project.ps1
 
 Ожидаемый финал: `PASS: legal-copilot verification completed`.
 
+### Шаг 6.7а. Проверка обновлений
+
+```powershell
+python tools/self_update/update.py check
+```
+
+Команда ничего не устанавливает. Ожидается «Обновлений Legal Copilot нет.» или список
+изменений. Код 5 значит, что источник недоступен: сказать, что проверка не состоялась.
+
 ### Шаг 6.8. Единый watcher входных каналов
 
 Watcher — часть базовой установки: это один локальный Python-процесс без LLM и
@@ -333,7 +415,7 @@ powershell -ExecutionPolicy Bypass -File tools/verify_project.ps1
 ## Связанные файлы
 
 - `README.md` — пользовательский обзор;
-- `INSTALL-SPLIT.md` — клонирование standalone-репозитория и обновление;
+- `INSTALL-SPLIT.md` — клонирование standalone-репозитория, обновление и переход со старой папки;
 - `profile/README.md` — пользовательский слой;
 - `tools/legal_overlay/README.md` — gateway и providers;
 - `references/agent-runners.md` — особенности поддерживаемых AI-сред;
