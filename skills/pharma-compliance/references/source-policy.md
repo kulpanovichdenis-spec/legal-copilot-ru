@@ -7,7 +7,7 @@ Use in this order where available:
 1. legislation / official legal text;
 2. Constitutional Court / Supreme Court / court act;
 3. official prosecutor/regulator/enforcement material;
-4. applicable authoritative industry standard (e.g. AIPM).
+4. applicable authoritative industry standard (e.g. AIPM; current code: «Кодекс надлежащей практики АМФП 2026», aipm.org/code, approved 09.04.2026, file dated 15.05.2026; mandatory for members only — open the text before citing).
 
 ## 2. Foreign materials
 

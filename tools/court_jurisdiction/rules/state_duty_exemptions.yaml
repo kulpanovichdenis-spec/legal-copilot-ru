@@ -1,5 +1,5 @@
 # Версионированные льготы/освобождения от госпошлины — ст. 333.36 НК РФ (СОЮ/
-# мировые) и ст. 333.37 НК РФ (арбитраж). Все записи ниже сверены дословно
+# мировые) и ст. 333.37 НК РФ (арбитраж); пп. 11, 12 п. 1 ст. 333.35 — для всех судов. Все записи ниже сверены дословно
 # 2026-09-16 по официальному тексту с pravo.gov.ru (nd=102067058) — см.
 # tools/court_jurisdiction/rules/state_duty_rates.yaml, source_doc.
 #
@@ -23,6 +23,24 @@ schema_version: 2
 
 exemptions:
   GPK:
+    - code: heroes_orden_slavy
+      rule_id: NK_333_35_HEROES_GPK
+      effective_from: "2014-06-28"
+      effective_to: null
+      confidence: verified_fulltext
+      source: "НК РФ ст. 333.35 п. 1 пп. 11 — Герои Советского Союза, Герои РФ, полные кавалеры ордена Славы по делам в СОЮ, арбитражных судах, у мировых судей, в ВС РФ и КС РФ; основание — удостоверение (п. 2)"
+      last_verified: "2026-12-28"
+      type: full
+      applies_to: claimant_or_defendant
+    - code: ww2_veterans
+      rule_id: NK_333_35_WW2_GPK
+      effective_from: "2016-11-30"
+      effective_to: null
+      confidence: verified_fulltext
+      source: "НК РФ ст. 333.35 п. 1 пп. 12 — ветераны и инвалиды Великой Отечественной войны, бывшие узники фашистских концлагерей, гетто и других мест принудительного содержания, бывшие военнопленные ВОВ; основание — удостоверение (п. 2)"
+      last_verified: "2026-12-28"
+      type: full
+      applies_to: claimant_or_defendant
     - code: labor_claims
       rule_id: NK_333_36_LABOR_2025
       effective_from: "2005-01-01"
@@ -130,6 +148,24 @@ exemptions:
       type: full
       applies_to: claimant_or_defendant
   APK:
+    - code: heroes_orden_slavy
+      rule_id: NK_333_35_HEROES_APK
+      effective_from: "2014-06-28"
+      effective_to: null
+      confidence: verified_fulltext
+      source: "НК РФ ст. 333.35 п. 1 пп. 11 — Герои Советского Союза, Герои РФ, полные кавалеры ордена Славы по делам в СОЮ, арбитражных судах, у мировых судей, в ВС РФ и КС РФ; основание — удостоверение (п. 2)"
+      last_verified: "2026-12-28"
+      type: full
+      applies_to: claimant_or_defendant
+    - code: ww2_veterans
+      rule_id: NK_333_35_WW2_APK
+      effective_from: "2016-11-30"
+      effective_to: null
+      confidence: verified_fulltext
+      source: "НК РФ ст. 333.35 п. 1 пп. 12 — ветераны и инвалиды Великой Отечественной войны, бывшие узники фашистских концлагерей, гетто и других мест принудительного содержания, бывшие военнопленные ВОВ; основание — удостоверение (п. 2)"
+      last_verified: "2026-12-28"
+      type: full
+      applies_to: claimant_or_defendant
     - code: state_municipal_body
       rule_id: NK_333_37_STATE_BODY_2025
       effective_from: "2021-06-11"

@@ -593,6 +593,13 @@ def selftest() -> int:
                   exemption_codes=["labor_claims"])
     assert r["exemption_check"]["matches"][0]["status"] == "UNKNOWN_CODE", r
 
+    # 12a. Ст. 333.35 п. 1 пп. 11, 12: полное освобождение в СОЮ и арбитраже, без порога.
+    for reg in REGIMES:
+        for code in ("heroes_orden_slavy", "ww2_veterans"):
+            r = calculate(regime=reg, claim_type="property_assessable", amount=5_000_000,
+                          exemption_codes=[code])
+            assert r["status"] == "EXEMPT" and r["amount"] == 0, r
+
     # 13. Real АПК exemption instead: bankruptcy debtor incidental disputes (full).
     r = calculate(regime="APK", claim_type="property_assessable", amount=100000,
                   exemption_codes=["bankrupt_debtor_incidental"])
