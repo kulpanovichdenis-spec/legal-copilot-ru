@@ -14,7 +14,7 @@ article_or_clause:
   - "ст. 9 п. 2"
   - "ст. 19"
   - "ст. 22 п. 1"
-  - "ст. 28 п. 1"
+  - "ст. 28 п. 2"
   - "ст. 37 п. 7"
 rule_type: default
 amendment_risk: medium

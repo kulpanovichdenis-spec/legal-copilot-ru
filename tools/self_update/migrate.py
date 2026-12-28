@@ -37,7 +37,7 @@ OK, INCOMPLETE, WRONG_PLACE, DECIDE, STOP = 0, 4, 6, 7, 8
 
 USER_DIRS = ("profile/", "workflow/")
 SKIP_DIRS = {"__pycache__", "node_modules", ".pytest_cache"}
-SKIP_ROOT = {".git", ".cache", ".agents/skills", ".claude/worktrees"}
+SKIP_ROOT = {".git", ".cache", ".agents/skills", ".claude/skills", ".claude/worktrees"}
 # Создаются заново на новом месте.
 REGENERATED = {"profile/INDEX.md", "workflow/_watcher/daemon.lock", ".profile-path"}
 JUNK_NAMES = {".ds_store", "thumbs.db", "desktop.ini"}
@@ -478,8 +478,8 @@ def cmd_verify(old: Path, new: Path, inv: Inventory, j: dict) -> int:
             problems.append("внешний профиль не привязан")
     except ProfileRootError as exc:
         problems.append(str(exc))
-    link = new / ".agents" / "skills"
-    if not (is_link(link) and source.same_path(link, new / "skills")):
+    links = [new / ".agents" / "skills", new / ".claude" / "skills"]
+    if not all(is_link(link) and source.same_path(link, new / "skills") for link in links):
         problems.append("навыки не подключены: запустить tools/setup_codex_skills.ps1")
     if daemon_running(old / "workflow" / "_watcher") and daemon_running(new / "workflow" / "_watcher"):
         problems.append("работают два фоновых обработчика, нужен один")

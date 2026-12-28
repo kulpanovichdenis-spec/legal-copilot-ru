@@ -9,6 +9,7 @@ import json
 from pathlib import Path
 import re
 import sqlite3
+import unicodedata
 from typing import Any
 
 from .config import ConfigurationError, ProviderConnection
@@ -18,6 +19,7 @@ from .ru_stem import prefix_stem
 SUPPORTED_SCHEMA_VERSION = 1
 MAX_REPORT_BYTES = 2 * 1024 * 1024
 DEFAULT_STALE_AFTER_DAYS = 30
+APOSTROPHES = "'’‘ʻʼ"
 
 
 class SnapshotValidationError(ConfigurationError):
@@ -100,12 +102,18 @@ def fts_query(value: Any, *, stem_russian: bool = False) -> str:
     Russian rules. Known Snowball limit: fleeting vowels ("недостаток" has the
     stem "недостаток", "недостатки" has "недостатк").
     """
-    tokens = re.findall(r"[0-9A-Za-zА-Яа-яЁё]+", str(value or ""))
-    tokens = list(dict.fromkeys(token.casefold() for token in tokens if token.strip()))
+    text = unicodedata.normalize("NFC", str(value or ""))
+    tokens = re.findall(rf"[^\W_]+(?:[{APOSTROPHES}][^\W_]+)*", text)
+    tokens = list(dict.fromkeys(token.casefold() for token in tokens))
     if not tokens:
         raise ValueError("query must contain searchable text")
     terms = []
     for token in tokens[:32]:
+        if re.search(f"[{APOSTROPHES}]", token):
+            # unicode61 splits at ' ’ ‘ (a phrase finds "O‘zbekiston") but keeps the
+            # letter-like ʻ ʼ inside the word, so each spelling needs its own term.
+            terms.extend(f'"{re.sub(f"[{APOSTROPHES}]", mark, token)}"' for mark in ("'", "ʻ", "ʼ"))
+            continue
         quoted = token.replace(chr(34), chr(34) * 2)
         root = prefix_stem(token) if stem_russian else None
         terms.append(f'"{root}"*' if root else f'"{quoted}"')

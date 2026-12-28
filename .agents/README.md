@@ -8,6 +8,8 @@ On Windows, create the local NTFS junction without duplicating files:
 powershell -ExecutionPolicy Bypass -File tools/setup_codex_skills.ps1
 ```
 
+The same script also links `.claude/skills` for Claude Code.
+
 The generated `.agents/skills` path is ignored by Git. The setup script refuses to replace an existing file, directory, or link whose target is not the project `skills/` directory.
 
 On Linux or macOS, the equivalent command is:

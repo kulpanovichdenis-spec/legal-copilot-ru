@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 import json
+import ssl
 from typing import Any
 from urllib.parse import urlsplit
 
 import httpx
+import truststore
 
 from ..config import ConfigurationError, ProviderConnection
 from ..models import ProviderDescriptor, ProviderHealth
@@ -96,10 +98,13 @@ class FasSearchAdapter(ProviderAdapter):
         return endpoint.rstrip("/") + "/"
 
     def _client(self) -> httpx.Client:
+        # Системное хранилище Windows: корпоративная проверка TLS подменяет
+        # сертификаты, и certifi их не знает (как в tavily/dadata).
         return httpx.Client(
             timeout=self.timeout_seconds,
             transport=self.transport,
             follow_redirects=False,
+            verify=truststore.SSLContext(ssl.PROTOCOL_TLS_CLIENT),
         )
 
     @staticmethod

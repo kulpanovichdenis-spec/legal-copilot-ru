@@ -1,4 +1,4 @@
-"""Досье: заведение папки и добавление подписанных документов (копия, хеш, кеш текста)."""
+"""Досье: заведение папки и добавление подписанных документов (копия, хеш, кеш текста; из 1С — без копии)."""
 from __future__ import annotations
 
 import datetime as dt
@@ -167,9 +167,18 @@ def _check_date(date: str) -> None:
         raise RegistryError(f"дата в формате ГГГГ-ММ-ДД: {date!r}")
 
 
+def _from_1c(src: Path) -> bool:
+    """Файл открыт из 1С: временная папка AppData/<...>/1C/<...>."""
+    parts = [p.lower() for p in src.parts]
+    return "appdata" in parts and "1c" in parts[parts.index("appdata"):]
+
+
 def add_doc(root: Path, key: str, src: Path, *, kind: str, status: str,
-            evidence: str = "", date: str = "") -> dict:
+            evidence: str = "", date: str = "", no_copy: bool = False) -> dict:
+    """no_copy: файл в досье не кладётся, хранятся имя, хеш и текст (решение юриста 2026-12-28 о
+    документах из 1С). Для временной папки 1С включается сам."""
     src = guard(Path(src).resolve())
+    no_copy = no_copy or _from_1c(src)
     if kind not in KINDS:
         raise RegistryError(f"kind должен быть из {KINDS}")
     if status not in STATUSES:
@@ -186,12 +195,18 @@ def add_doc(root: Path, key: str, src: Path, *, kind: str, status: str,
     # Текст извлекаем до копирования: сбой конвертации не оставляет осиротевшую копию в docs/.
     text, warnings = _text_of(src)
     doc_id = next_id("D", docs)
-    name = _free_name(d / "docs", src.name)
-    shutil.copy2(src, d / "docs" / name)
+    if no_copy:
+        if not text.strip():
+            raise RegistryError(f"{src.name}: текст не извлечён, а копия файла не хранится; документ не добавлен")
+        stored = {"file": "", "original": f"{src.name} (оригинал в 1С, копии нет)"}
+    else:
+        name = _free_name(d / "docs", src.name)
+        shutil.copy2(src, d / "docs" / name)
+        stored = {"file": f"docs/{name}"}
     # Кеш назван по id документа: одноимённые файлы с разным расширением не перезаписывают друг друга.
     text_rel = f"_text/{doc_id}.txt.md"
     (d / text_rel).write_text(text, encoding="utf-8")
-    entry = {"id": doc_id, "file": f"docs/{name}", "text": text_rel, "kind": kind,
+    entry = {"id": doc_id, **stored, "text": text_rel, "kind": kind,
              "status": status, "evidence": evidence, "date": date, "sha256": digest,
              "source_path": str(src), "added": dt.date.today().isoformat(), "warnings": warnings}
     docs.append(entry)

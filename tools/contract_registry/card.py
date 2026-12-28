@@ -272,6 +272,7 @@ def summary(dossier: Path) -> dict:
         "warnings": warnings,
         "fields": _fields(body),
         "documents": [{**{k: doc.get(k, "") for k in ("id", "file", "kind", "status", "date", "evidence")},
+                       **({"original": doc["original"]} if doc.get("original") else {}),
                        "superseded_by": replaced.get(doc["id"], [])}
                       for doc in docs.values()],
         "relations": {i: list(doc["relations"]) for i, doc in docs.items() if doc.get("relations")},

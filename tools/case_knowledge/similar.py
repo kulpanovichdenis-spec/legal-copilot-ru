@@ -8,6 +8,7 @@ profile/knowledge/case-studies/cards/. Это подсказка из опыта
     python -m tools.case_knowledge.similar find --query "возврат аванса поставка" [--entity "Альфа"] [--exclude "<папка текущего дела>"] [--jurisdiction RF|UZ|KZ|any] [--limit 5] [--json]
     python -m tools.case_knowledge.similar tags [--field topics]
     python -m tools.case_knowledge.similar check --case "workflow/<дело>"
+    python -m tools.case_knowledge.similar header --case "workflow/1С/<карточка>" | --all-1c
 
 Не читает папки workflow/_* (служебные каналы, анонимайзер, реестр договоров)
 и не открывает документы дел: только case-context.md и карточки.
@@ -26,7 +27,9 @@ from pathlib import Path
 import yaml
 
 from tools.profile.profile_lib import ProfileRootError, resolve_profile_root
-from tools.workflow_layout import case_card, iter_case_dirs
+from tools.contract_registry import registry
+from tools.contract_registry.paths import RegistryError
+from tools.workflow_layout import GROUP_DIRS, case_card, iter_case_dirs
 
 _HERE = Path(__file__).resolve().parents[2]
 REUSE_HEADING = "Что переиспользовать"
@@ -39,6 +42,7 @@ _STOP = {"и", "в", "на", "по", "с", "о", "об", "для", "к", "от",
          "ооо", "оао", "зао", "пао", "ао", "ип", "нко", "фгуп", "гуп", "муп", "гбу", "фгбу", "ано",
          "llc", "ltd", "inc", "gmbh", "co", "corp", "limited"}
 _JUR = {"ru": "RF", "rf": "RF", "рф": "RF", "russia": "RF", "uz": "UZ", "руз": "UZ", "kz": "KZ", "рк": "KZ"}
+STATUSES = ("active", "waiting_counterparty", "waiting_lawyer", "paused", "closed")  # как в шаблоне case-context
 MIN_SCORE = 4  # одно слово запроса в теге task_types/topics (2 + 2) — нижняя граница; совпадение только в имени папки отсекает _score
 
 
@@ -269,6 +273,79 @@ def check(case: Path) -> list[str]:
     return problems
 
 
+def own_companies(profile: Path | None = None) -> list[str]:
+    """Наименования обществ группы из profile/knowledge/corporate/entities; профиля нет — пусто."""
+    base = (profile or resolve_profile_root(main_checkout())) / "knowledge" / "corporate" / "entities"
+    names = []
+    for f in sorted(base.glob("*/profile.yaml")):
+        with f.open(encoding="utf-8") as fh:  # имя в начале файла: весь большой профиль не разбираем
+            for line in fh:
+                if line.startswith("facts:"):
+                    break
+                if line.startswith("name:"):
+                    names.append(str(yaml.safe_load(line)["name"]))
+                    break
+    return names
+
+
+def _words(name: str) -> set[str]:
+    return {w for w in _WORD.findall(name.lower().replace("ё", "е")) if w not in _STOP}
+
+
+def header_problems(case: Path, own: list[str], contracts: dict) -> list[str]:
+    """Шапка карточки: есть и читается, статус из списка, в контрагентах нет нашей стороны,
+    `contracts` — ключи досье. own — наши общества, contracts — данные registry.yaml. Файл не меняет."""
+    cc = case_card(case)
+    if cc is None:
+        return ["нет файла case-context.md"]
+    meta, _ = split_frontmatter(cc.read_text(encoding="utf-8", errors="replace"))
+    if not meta:
+        return ["нет YAML-шапки или она не читается: дело не найдётся поиском похожих дел"]
+    problems = []
+    status = str(meta.get("status") or "")
+    if status not in STATUSES:
+        problems.append(f"status «{status}»: нужен один из {', '.join(STATUSES)}")
+    if not meta.get("jurisdiction"):
+        problems.append("не указана jurisdiction")
+    for key in ("task_types", "topics"):
+        if not _values(meta, key):
+            problems.append(f"пусто поле {key}")
+    entities = _values(meta, "entities")
+    own_words = [w for w in map(_words, own) if w]
+    ours = [e for e in entities if any(w <= _words(e) for w in own_words)]
+    if ours and len(ours) < len(entities):  # одни общества группы — внутригрупповая сделка, не ошибка
+        problems.append(f"entities: наша сторона среди контрагентов: {'; '.join(ours)}")
+    for value in _values(meta, "contracts"):
+        entry = registry.find_entry(contracts, value)
+        if entry is None:
+            problems.append(f"contracts: «{value}» — досье с таким ключом нет; номер договора хранить в case_number")
+        elif entry["key"] != value:
+            problems.append(f"contracts: вместо «{value}» нужен ключ досье «{entry['key']}»")
+    return problems
+
+
+def _header_cmd(case: Path | None, workflow: Path | None) -> int:
+    wf = workflow or main_checkout() / "workflow"
+    if case is not None:
+        guard_path(case)
+        if not case.is_dir():
+            raise ValueError(f"нет папки дела: {case}")
+        cases = [case]
+    else:
+        cases = [d for d in iter_case_dirs(wf) if d.parent.name in GROUP_DIRS]
+    own, contracts = own_companies(), registry.load(wf / "_contracts")
+    if not own:
+        print("наши общества в профиле не найдены: проверка нашей стороны в entities пропущена")
+    bad = 0
+    for d in cases:
+        problems = header_problems(d, own, contracts)
+        bad += bool(problems)
+        for p in problems:
+            print(f"{d.name}: {p}")
+    print(f"карточек {len(cases)}, с замечаниями {bad}" if bad else f"ok: карточек {len(cases)}")
+    return 1 if bad else 0
+
+
 def _print_hits(hits: list[Hit]) -> None:
     if not hits:
         print("Похожих дел не найдено.")
@@ -316,6 +393,11 @@ def main(argv: list[str] | None = None) -> int:
     pt.add_argument("--workflow", type=Path)
     pc = sub.add_parser("check", help="close-out: раздел «Что переиспользовать» и шапка")
     pc.add_argument("--case", type=Path, required=True)
+    ph = sub.add_parser("header", help="шапка карточки: статус, контрагенты, ключи досье")
+    group = ph.add_mutually_exclusive_group(required=True)
+    group.add_argument("--case", type=Path)
+    group.add_argument("--all-1c", action="store_true", help="все карточки режима 1С")
+    ph.add_argument("--workflow", type=Path)
     a = ap.parse_args(argv)
     if a.cmd == "find":
         try:
@@ -340,6 +422,15 @@ def main(argv: list[str] | None = None) -> int:
         for key, cnt in found.items():
             print(f"{key}: " + "; ".join(f"{v} ({c})" for v, c in cnt.most_common()))
         return 0
+    if a.cmd == "header":
+        try:
+            return _header_cmd(a.case, a.workflow)
+        except ForbiddenPath as e:
+            print(f"запрещено: {e}", file=sys.stderr)
+            return 3
+        except (ValueError, ProfileRootError, RegistryError) as e:
+            print(f"ошибка: {e}", file=sys.stderr)
+            return 2
     problems = check(a.case)
     for p in problems:
         print(p)

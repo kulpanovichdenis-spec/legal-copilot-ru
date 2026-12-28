@@ -12,7 +12,7 @@ workflow/_contracts/
   <ключ> <контрагент>/
     contract-card.md             # карточка договора (frontmatter + 9 разделов), card_status: draft|reviewed, reviewed_hash
     documents.yaml               # перечень документов: id, file, text, kind, status, evidence, sha256, relations, ...
-    docs/                        # копии подписанных документов (исходные файлы)
+    docs/                        # копии подписанных документов (исходные файлы; документов из 1С здесь нет)
     _text/D-001.txt.md           # кеш текста по id документа (для сверки цитат; у сканов — OCR-текст)
     amendments.yaml              # карта изменённых пунктов: clauses -> исходная редакция, changes
     links.yaml                   # задачи, черновики, конфликты с досье
@@ -29,7 +29,7 @@ workflow/_contracts/
 |---|---|---|
 | `lookup QUERY` | поиск в реестре: ключ и алиас-номер дают `exact`; ИНН и название контрагента только `partial` | `python -m tools.contract_registry lookup "Д-200-2026"` |
 | `init --key --counterparty [--inn] [--alias ...] [--temporary]` | завести досье (карточка-скелет, пустые реестры, хронология); ключ или `--alias`, совпавший после нормализации с ключом или алиасом другого досье, отвергается с именем его папки | `... init --key "Д-200-2026" --counterparty "Альфа"` |
-| `add-doc --key --file --kind --status [--evidence] [--date]` | добавить документ: копия, хеш, кеш текста; id `D-00N` это максимальный номер + 1; `--date` только `ГГГГ-ММ-ДД` или пусто (иначе код 2) | `... add-doc --key Д-200-2026 --file "Договор.docx" --kind contract --status signed --evidence скан` |
+| `add-doc --key --file --kind --status [--evidence] [--date] [--no-copy]` | добавить документ: копия, хеш, кеш текста; `--no-copy` (документ из 1С): файл не копируется, `file` пустой, имя в `original`, без извлечённого текста документ не добавляется (код 2); для временной папки 1С (`AppData\…\1C\…`) включается сам; id `D-00N` это максимальный номер + 1; `--date` только `ГГГГ-ММ-ДД` или пусто (иначе код 2) | `... add-doc --key Д-200-2026 --file "Договор.docx" --kind contract --status signed --evidence скан` |
 | `set-doc-status --key --doc --status signed\|unconfirmed [--evidence]` | подтвердить подписание добавленного документа (или вернуть `unconfirmed`); `signed` требует непустой `--evidence`; если карточка была `reviewed`, она возвращается в `draft` (в ответе `card_note`) | `... set-doc-status --key Д-200-2026 --doc D-002 --status signed --evidence "скан с подписями"` |
 | `sync-check --key --task` | сверить папку задачи с досье по хешам; файлы блокировки Word `~$*` пропускаются (`--task` только внутри папки `workflow/`, где лежит `--root`, и не внутри `_contracts`) | `... sync-check --key Д-200-2026 --task "workflow/<папка задачи>"` |
 | `rename-key --old --new` | переименовать временный ключ (старый остаётся алиасом; строки `key:` и `number:` карточки и `matter:` хронологии меняются на новый ключ); пустой ключ отвергается; при сбое папка и реестр остаются как были | `... rename-key --old "Альфа 2026-11-19" --new Д-200-2026` |

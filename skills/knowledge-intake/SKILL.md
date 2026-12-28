@@ -1,6 +1,6 @@
 ---
 name: knowledge-intake
-description: Собирает из документов в profile/knowledge/<домен>/_inbox/ структурированные карточки знаний о продуктах, корпоративных документах или конфиденциальных compliance-политиках. Для compliance делит документ на атомарные operational rules с точным source locator и сохраняет покрытие/версии. Карточки products/corporate после структурирования готовы к использованию; compliance-правила подтверждает юрист.
+description: "Превращает документы из папок _inbox/ в profile/knowledge в карточки знаний о продуктах, компании и compliance-политиках с точной ссылкой на источник. Compliance-правила подтверждает юрист. Образцы и клаузы — sample-intake."
 ---
 
 # Сбор карточек знаний (knowledge-intake)

@@ -8,6 +8,11 @@
 
 Эталонный раннер. Единая MCP-точка называется `legal-overlay`; локальные и внешние providers доступны через неё. Инструментальный слой применяется полностью, без оговорок.
 
+Скиллы Claude Code находит через `.claude/skills` — локальную ссылку на `skills/`, её
+создаёт `tools/setup_codex_skills.ps1` (та же команда, что для Codex). Без ссылки скиллы
+доступны только через `references/INDEX.md`. Свои скиллы из `profile/skills/` в каталог
+не входят: их агент берёт из `profile/INDEX.md`.
+
 Проектный `SessionStart` hook в `.claude/settings.json` вызывает
 `tools/watch/session_start.py`. Он добавляет в контекст только агрегированное
 число task-card из единой очереди, без имён и текста документов. Сам hook не

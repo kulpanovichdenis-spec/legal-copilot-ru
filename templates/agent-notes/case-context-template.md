@@ -102,5 +102,6 @@ CLAUDE.md «Контекст дела (case-context)»: агент читает 
 - [ ] Указаны финальные документы
 - [ ] Существенные решения записаны
 - [ ] Раздел «Что переиспользовать» заполнен; `python -m tools.case_knowledge.similar check --case "workflow/<дело>"` — ok
+- [ ] Шапка проверена: `python -m tools.case_knowledge.similar header --case "workflow/<дело>"` — ok
 - [ ] Открытые вопросы закрыты или перечислены
 - [ ] Файл понятен через месяцы без чтения всей папки

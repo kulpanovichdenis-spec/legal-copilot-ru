@@ -101,6 +101,8 @@ class EvidenceItem:
     contradicts_issue: bool | None = None
     verification_status: str = "provider_result"
     warnings: tuple[str, ...] = ()
+    provider_status: str | None = None
+    pinpoint: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -120,6 +122,8 @@ class EvidenceItem:
             "contradicts_issue": self.contradicts_issue,
             "verification_status": self.verification_status,
             "warnings": list(self.warnings),
+            "provider_status": self.provider_status,
+            "pinpoint": self.pinpoint,
         }
 
 

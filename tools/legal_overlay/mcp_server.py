@@ -8,6 +8,7 @@ import sys
 from typing import Any, Callable
 
 from .fas_search import FasSearchRouter
+from .jurisdiction import KZ_PROTOCOL, resolve_jurisdiction
 from .models import SCHEMA_DIR
 from .official_text import OfficialTextRouter
 from .registry import ProviderRegistry
@@ -114,11 +115,19 @@ class OverlayMCPServer:
                 "handler": self.search_engine.search,
             },
             "route_legal_query": {
-                "description": "Route a query to the local RU/EAEU, labor-guidance, unified-doctrine or Uzbekistan SQLite corpus.",
+                "description": (
+                    "Choose the applicable law (RU, EAEU, KZ, UZ) and then the source. Pass jurisdiction when "
+                    "the task makes it clear; the router reports conflicts instead of assuming Russian law."
+                ),
                 "inputSchema": {
                     "type": "object",
                     "additionalProperties": False,
-                    "properties": {"query": {"type": "string", "minLength": 1}},
+                    "properties": {
+                        "query": {"type": "string", "minLength": 1},
+                        "jurisdiction": {"type": "string", "minLength": 2},
+                        "playbook_jurisdiction": {"type": "string", "minLength": 2},
+                        "matter_jurisdiction": {"type": "string", "minLength": 2},
+                    },
                     "required": ["query"],
                 },
                 "handler": self._route_legal_query,
@@ -319,18 +328,10 @@ class OverlayMCPServer:
         }
 
     @staticmethod
-    def _route_legal_query(arguments: dict[str, Any]) -> dict[str, Any]:
-        query = str(arguments.get("query") or "").strip()
-        if not query:
-            raise ValueError("query is required")
+    def _russian_route(query: str, markers: dict[str, list[str]]) -> dict[str, Any]:
+        """Pick the specialised Russian tool; called only once Russian law is chosen."""
         normalized = query.casefold()
-        uz_markers = ("узбек", "lex.uz", "республика узбекистан", "uzbekistan")
-        ru_markers = ("росси", "рф", "еаэс", "евразийск", "фз", "гк рф", "коап")
-        doctrine_markers = (
-            "доктрин",
-            "постатейн",
-            "монограф",
-        )
+        doctrine_markers = ("доктрин", "постатейн", "монограф")
         labor_markers = (
             "трудов",
             "работодатель",
@@ -339,28 +340,21 @@ class OverlayMCPServer:
             "приём на работу",
             "испытательн",
             "увольнен",
+            "роструд",
         )
         # «Медицинский/фармацевтический работник», реклама ЛП — фарм-регулирование,
         # а не трудовой вопрос: одного слова «работник» в таком контексте мало.
         pharma_worker_context = ("медицинск", "фармацевтическ", "реклам", "лекарствен")
-        matched_uz = [marker for marker in uz_markers if marker in normalized]
-        matched_ru = [marker for marker in ru_markers if marker in normalized]
         matched_doctrine = [marker for marker in doctrine_markers if marker in normalized]
         matched_labor = [marker for marker in labor_markers if marker in normalized]
-        if matched_labor == ["работник"] and any(
-            marker in normalized for marker in pharma_worker_context
-        ):
+        if matched_labor == ["работник"] and any(marker in normalized for marker in pharma_worker_context):
             matched_labor = []
-        if matched_uz and not matched_ru:
-            return {
-                "route": "uzbekistan",
-                "jurisdiction": "UZ",
-                "corpus": "local-legal-uz-sqlite",
-                "recommended_tool": "search_uzbek_legal_memory",
-                "confidence": "high",
-                "matched_markers": {"uzbekistan": matched_uz, "russia_eaeu": matched_ru},
-                "agent_instruction": "Use only the local Uzbekistan corpus unless comparison is requested.",
-            }
+        matched = {
+            "uzbekistan": markers.get("UZ", []),
+            "kazakhstan": markers.get("KZ", []),
+            "russia_eaeu": [*markers.get("RU", []), *markers.get("EAEU", [])],
+            "doctrine": matched_doctrine,
+        }
         if matched_doctrine:
             return {
                 "route": "russia_doctrine",
@@ -368,11 +362,7 @@ class OverlayMCPServer:
                 "corpus": "local-legal-doctrine-sqlite",
                 "recommended_tool": "search_doctrine",
                 "confidence": "high",
-                "matched_markers": {
-                    "uzbekistan": matched_uz,
-                    "russia_eaeu": matched_ru,
-                    "doctrine": matched_doctrine,
-                },
+                "matched_markers": matched,
                 "agent_instruction": (
                     "Use the unified local doctrine corpus and verify cited norms and cases separately."
                 ),
@@ -385,30 +375,125 @@ class OverlayMCPServer:
                 "recommended_tool": "search_official_labor_guidance",
                 "companion_norm_tool": "search_legal_kb",
                 "confidence": "high",
-                "matched_markers": {
-                    "uzbekistan": matched_uz,
-                    "russia_eaeu": matched_ru,
-                    "doctrine": matched_doctrine,
-                    "labor": matched_labor,
-                },
+                "matched_markers": {**matched, "labor": matched_labor},
                 "agent_instruction": (
                     "Treat Rostrud materials as official non-normative guidance and verify legal "
                     "conclusions against current norms from the local RU/EAEU corpus."
                 ),
             }
-        route = "russia_eaeu" if matched_ru else "default_main_corpus"
+        known = bool(matched["russia_eaeu"]) or "коап" in normalized
         return {
-            "route": route,
+            "route": "russia_eaeu" if known else "default_main_corpus",
             "jurisdiction": "RU",
             "corpus": "local-legal-ru-sqlite",
             "recommended_tool": "search_legal_kb",
-            "confidence": "high" if matched_ru else "medium",
-            "matched_markers": {
-                "uzbekistan": matched_uz,
-                "russia_eaeu": matched_ru,
-                "doctrine": matched_doctrine,
-            },
+            "confidence": "high" if known else "medium",
+            "matched_markers": matched,
             "agent_instruction": "Use the local RU/EAEU SQLite corpus.",
+        }
+
+    @classmethod
+    def _country_route(cls, code: str, query: str, markers: dict[str, list[str]]) -> dict[str, Any]:
+        if code == "RU":
+            return cls._russian_route(query, markers)
+        matched = {
+            "uzbekistan": markers.get("UZ", []),
+            "kazakhstan": markers.get("KZ", []),
+            "russia_eaeu": [*markers.get("RU", []), *markers.get("EAEU", [])],
+        }
+        if code == "EAEU":
+            return {
+                "route": "russia_eaeu",
+                "jurisdiction": "EAEU",
+                "corpus": "local-legal-ru-sqlite",
+                "recommended_tool": "search_legal_kb",
+                "confidence": "high",
+                "matched_markers": matched,
+                "agent_instruction": (
+                    "The corpus is shared with Russia: keep only records whose own jurisdiction is EAEU."
+                ),
+            }
+        if code == "UZ":
+            return {
+                "route": "uzbekistan",
+                "jurisdiction": "UZ",
+                "corpus": "local-legal-uz-sqlite",
+                "recommended_tool": "search_uzbek_legal_memory",
+                "confidence": "high",
+                "matched_markers": matched,
+                "agent_instruction": (
+                    "Use only the local Uzbekistan corpus (norms only) and verify the edition on lex.uz."
+                ),
+            }
+        return {
+            "route": "kazakhstan",
+            "jurisdiction": "KZ",
+            "corpus": None,
+            "recommended_tool": None,
+            "manual_protocol": KZ_PROTOCOL,
+            "confidence": "high",
+            "matched_markers": matched,
+            "agent_instruction": (
+                f"No Kazakhstan corpus is connected. Follow {KZ_PROTOCOL} in the browser; "
+                "do not substitute Russian law."
+            ),
+        }
+
+    @classmethod
+    def _route_legal_query(cls, arguments: dict[str, Any]) -> dict[str, Any]:
+        query = str(arguments.get("query") or "").strip()
+        if not query:
+            raise ValueError("query is required")
+        decision = resolve_jurisdiction(
+            query,
+            jurisdiction=arguments.get("jurisdiction"),
+            playbook_jurisdiction=arguments.get("playbook_jurisdiction"),
+            matter_jurisdiction=arguments.get("matter_jurisdiction"),
+        )
+        common = {
+            "jurisdictions": list(decision.jurisdictions),
+            "branches": [],
+            "reason_codes": list(decision.reason_codes),
+            "default_applied": decision.default_applied,
+            "clarification_question": decision.question,
+        }
+        if decision.outcome == "resolved":
+            return {**cls._country_route(decision.jurisdictions[0], query, decision.markers), **common}
+        blocked = {
+            "jurisdiction": None,
+            "corpus": None,
+            "recommended_tool": None,
+            "confidence": "high",
+            "matched_markers": decision.markers,
+        }
+        if decision.outcome == "multi":
+            branches = [cls._country_route(code, query, decision.markers) for code in decision.jurisdictions]
+            for branch in branches:
+                branch.pop("matched_markers")
+            return {
+                "route": "multi_jurisdiction",
+                **blocked,
+                **common,
+                "branches": branches,
+                "agent_instruction": (
+                    "Run a separate query per branch with one common date; report sources and gaps per "
+                    "branch and never fill a gap with another country's rules."
+                ),
+            }
+        if decision.outcome == "unsupported":
+            return {
+                "route": "unsupported_jurisdiction",
+                **blocked,
+                **common,
+                "agent_instruction": "Do not search. Tell the lawyer this law is not covered.",
+            }
+        return {
+            "route": "needs_clarification",
+            **blocked,
+            **common,
+            "agent_instruction": (
+                "Do not search yet. Fix an obvious mistake in the call and retry, otherwise ask the lawyer."
+            ),
         }
 
     def list_tools(self) -> list[dict[str, Any]]:

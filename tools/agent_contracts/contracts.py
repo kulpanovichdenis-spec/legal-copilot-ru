@@ -332,6 +332,22 @@ def render(report: dict) -> str:
 
 # ---------- гейт сохранения: манифест проверок ----------
 
+# document_type, для которых adverse и проверка ссылок обязательны всегда
+MANDATORY_DOCUMENT_TYPES = {
+    "lawsuit": "иск", "response": "отзыв", "complaint": "жалоба",
+    "objections": "возражения", "explanations": "письменные объяснения",
+}
+
+
+def missing_manifest_fields(manifest: dict) -> list[str]:
+    """Признаки, без которых обязательность проверок не определить: молча не додумываются."""
+    if manifest["skill"] == "legal-opinion":
+        needed = ("issues_count", "multi_branch") if manifest["research_depth"] == "deep" else ()
+    else:  # procedural-document-drafter
+        needed = ("document_type", "administrative_offense", "multi_part")
+    return [f for f in needed if f not in manifest]
+
+
 def required_checks(manifest: dict) -> dict[str, str]:
     """Обязательные проверки по матрице references/legal-opinion-subagents.md: агент → основание."""
     depth = manifest["research_depth"]
@@ -344,12 +360,18 @@ def required_checks(manifest: dict) -> dict[str, str]:
             req["adversarial-researcher"] = "position_led"
         if depth == "deep" and manifest.get("issues_count", 1) >= 2:
             req["consistency-checker"] = "deep и ≥2 issue"
+        elif depth == "deep" and manifest.get("multi_branch"):
+            req["consistency-checker"] = "deep, многоотраслевой вопрос"
     else:  # procedural-document-drafter
-        kind = (manifest.get("document_kind") or "").lower()
-        mandatory = ("иск", "отзыв", "жалоба", "возражения", "объяснения", "коап")
-        if any(k in kind for k in mandatory):
-            req["adversarial-researcher"] = f"документ «{manifest.get('document_kind')}»"
+        doc_type = manifest.get("document_type")
+        why = MANDATORY_DOCUMENT_TYPES.get(doc_type)
+        if why is None and manifest.get("administrative_offense") and doc_type != "formal":
+            why = "дело об административном правонарушении"
+        if why:
+            req["adversarial-researcher"] = why
             req["source-verifier"] = "ссылки проекта перед сохранением"
+            if manifest.get("multi_part"):
+                req["consistency-checker"] = "несколько требований, оснований или эпизодов"
     return req
 
 
@@ -361,6 +383,8 @@ def check_run(manifest_path: str | Path) -> dict:
     warnings: list[str] = []
     if errors:
         return {"ok": False, "errors": errors, "warnings": warnings}
+    errors += [f"манифест: не указано поле {f} — без него не определить обязательные проверки"
+               for f in missing_manifest_fields(manifest)]
     by_agent: dict[str, list[dict]] = {}
     for c in manifest["checks"]:
         by_agent.setdefault(c["agent"], []).append(c)

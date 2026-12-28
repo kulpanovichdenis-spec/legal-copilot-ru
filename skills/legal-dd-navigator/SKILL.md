@@ -1,6 +1,6 @@
 ---
 name: legal-dd-navigator
-description: 'Ведёт юридический due diligence фармацевтических и продуктовых сделок (asset, mixed, share): периметр, evidence gaps, findings, human review, DD-отчёт и handoff. Использовать для проверки сделки, data room, РУ, досье, IP и производства перед приобретением. Для проверки одного контрагента использовать counterparty-verification.'
+description: "Ведёт юридический due diligence сделки в фарме (активы, доли, продукт): периметр, пробелы, находки, отчёт. Использовать для проверки сделки, data room, РУ, досье, IP и производства. Проверка одного контрагента — counterparty-verification."
 ---
 
 # Legal DD Navigator

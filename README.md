@@ -181,6 +181,7 @@ legal-copilot/
 ├── templates/            ← служебные шаблоны агента и подготовки образцов
 │
 ├── .agents/skills/       ← точка обнаружения skills для Codex
+├── .claude/skills/       ← точка обнаружения skills для Claude Code
 ├── .claude/agents/       ← активные субагенты Claude Code
 ├── .codex/agents/        ← активные read-only субагенты Codex
 ├── agents/               ← неисполняемые черновики сценариев, не активные агенты

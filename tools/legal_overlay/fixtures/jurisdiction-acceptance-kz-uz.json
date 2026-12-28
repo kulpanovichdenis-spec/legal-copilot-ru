@@ -1,0 +1,1358 @@
+{
+  "version": "1.0",
+  "baseline_commit": "d0e2562df572990aa72b16d72d0b3a4f18ffee2d",
+  "baseline_date": "2026-12-24",
+  "notes": "expected — целевой набор юрисдикций одного теста или специальный исход clarify / unsupported. observed_* — выход текущего route_legal_query без контекста. Для теста карточки передать доверенный playbook_jurisdiction. Каждый префикс тестировать отдельно с пробелом перед title, без контекста. Внешние вызовы отключены. Идентификаторы актов извлечены из ссылок плейбука и требуют проверки.",
+  "cases": [
+    {
+      "query": "Проверь рекламу безрецептурного препарата в Казахстане",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J01"
+    },
+    {
+      "query": "РК, требования к рекламе БАД",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J02"
+    },
+    {
+      "query": "KZ маркетплейс, лекарственные средства",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J03"
+    },
+    {
+      "query": "Қазақстан Республикасының заңнамасы бойынша дәрілік заттардың жарнамасы",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J04"
+    },
+    {
+      "query": "ҚР ДСМ-288/2020, проверь редакцию",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J05"
+    },
+    {
+      "query": "КоАП РК, статья 455",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J06"
+    },
+    {
+      "query": "Доктрина по долям в ТОО Казахстана",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "russia_doctrine",
+      "id": "J07"
+    },
+    {
+      "query": "Трудовое законодательство Казахстана",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "russia_labor_guidance",
+      "id": "J08"
+    },
+    {
+      "query": "https://adilet.zan.kz/rus/docs/K2000000360 статья 56",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J09"
+    },
+    {
+      "query": "https://zan.gov.kz/ найти текст закона о рекламе",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J10"
+    },
+    {
+      "query": "Реклама в Казахстане на узбекском языке",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J11"
+    },
+    {
+      "query": "Реклама в РФ на казахском языке",
+      "expected": [
+        "RU"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J12"
+    },
+    {
+      "query": "Реклама в Узбекистане на русском языке",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J13"
+    },
+    {
+      "query": "Реклама ЛП в РУз",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J14"
+    },
+    {
+      "query": "Проверь предупреждение OTC для UZ",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J15"
+    },
+    {
+      "query": "Статья 34 Закона № ЗРУ-776",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J16"
+    },
+    {
+      "query": "ЎРҚ-776 Реклама тўғрисида",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J17"
+    },
+    {
+      "query": "O‘zbekiston Respublikasi reklama",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J18"
+    },
+    {
+      "query": "O'zbekiston qonuni",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J19"
+    },
+    {
+      "query": "Ўзбекистон реклама қонунчилиги",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J20"
+    },
+    {
+      "query": "Проверить закон на lex.uz",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J21"
+    },
+    {
+      "query": "Трудовой кодекс РУз",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "russia_labor_guidance",
+      "id": "J22"
+    },
+    {
+      "query": "КоАП Узбекистана",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J23"
+    },
+    {
+      "query": "КоАО Республики Узбекистан",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J24"
+    },
+    {
+      "query": "Договор поставки по ГК РФ",
+      "expected": [
+        "RU"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J25"
+    },
+    {
+      "query": "Доктрина о неустойке по ГК РФ",
+      "expected": [
+        "RU"
+      ],
+      "observed_query_only": "russia_doctrine",
+      "id": "J26"
+    },
+    {
+      "query": "Разъяснение Роструда по увольнению в РФ",
+      "expected": [
+        "RU"
+      ],
+      "observed_query_only": "russia_labor_guidance",
+      "id": "J27"
+    },
+    {
+      "query": "Технический регламент ЕАЭС",
+      "expected": [
+        "EAEU"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J28"
+    },
+    {
+      "query": "Проверь по праву Казахстана и отдельно по праву ЕАЭС",
+      "expected": [
+        "KZ",
+        "EAEU"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J29"
+    },
+    {
+      "query": "Сравни требования к рекламе в Узбекистане и Казахстане",
+      "expected": [
+        "UZ",
+        "KZ"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J30"
+    },
+    {
+      "query": "Сравни ГК РФ и ГК РК",
+      "expected": [
+        "RU",
+        "KZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J31"
+    },
+    {
+      "query": "Сравни РФ, Узбекистан и Казахстан",
+      "expected": [
+        "RU",
+        "UZ",
+        "KZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J32"
+    },
+    {
+      "query": "Сравни правовое регулирование в РФ и Узбекистане",
+      "expected": [
+        "RU",
+        "UZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J33"
+    },
+    {
+      "query": "Проверь только закон Узбекистана, регистрация в ЕАЭС дана для справки",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J34"
+    },
+    {
+      "query": "Проверь только по праву РК, не применяй право РФ",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J35"
+    },
+    {
+      "query": "Право РФ, контрагент из Казахстана. Проверить срок оплаты",
+      "expected": [
+        "RU"
+      ],
+      "observed_query_only": "russia_eaeu",
+      "id": "J36"
+    },
+    {
+      "query": "Макет на узбекском языке, рынок не указан. Какое предупреждение требуется?",
+      "expected": [
+        "clarify"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J37"
+    },
+    {
+      "query": "Применимое право РК или РУз? Неизвестно, где будет размещение",
+      "expected": [
+        "clarify"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J38"
+    },
+    {
+      "query": "Проверь рекламную кампанию (РК), страна не определена",
+      "expected": [
+        "clarify"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J39"
+    },
+    {
+      "query": "Применить право Кыргызстана",
+      "expected": [
+        "unsupported"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J40"
+    },
+    {
+      "query": "Проверить условия поставки",
+      "expected": [
+        "RU"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J41"
+    },
+    {
+      "query": "Сайт lex.uz.example.org, юрисдикция неизвестна",
+      "expected": [
+        "clarify"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J42"
+    },
+    {
+      "query": "Проверить предупреждение",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J43"
+    },
+    {
+      "query": "Проверить предупреждение",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J44"
+    },
+    {
+      "query": "Проверить для Узбекистана",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "clarify"
+      ],
+      "observed_query_only": "uzbekistan",
+      "id": "J45"
+    },
+    {
+      "query": "Реклама OTC",
+      "jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J46"
+    },
+    {
+      "query": "Реклама OTC",
+      "jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J47"
+    },
+    {
+      "query": "Проверь по казахстанскому праву",
+      "jurisdiction": "UZ",
+      "expected": [
+        "clarify"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J48"
+    },
+    {
+      "query": "Проверить договор",
+      "matter_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J49"
+    },
+    {
+      "query": "Проверь по праву Казахстана",
+      "matter_jurisdiction": "RU",
+      "expected": [
+        "KZ"
+      ],
+      "observed_query_only": "default_main_corpus",
+      "id": "J50"
+    }
+  ],
+  "playbook_cases": [
+    {
+      "path": "references/ad-playbook-cards-uz/01-primenimost-reklama-informaciya.md",
+      "title": "Применимость закона РУз и тест «реклама / информация»",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/02-yazyk.md",
+      "title": "Язык рекламы",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/03-identifikaciya-markirovka.md",
+      "title": "Идентификация и маркировка рекламы",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/04-obshchie-zaprety.md",
+      "title": "Общие запреты (ненадлежащая реклама)",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/05-rx-zapret-publichnoy.md",
+      "title": "Rx — запрет публичной рекламы (gate-проверка)",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/06-otc-claims-preduprezhdenie.md",
+      "title": "OTC — запрещённые claims и обязательное предупреждение",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/07-zapreshchennye-priemy.md",
+      "title": "Запрещённые приёмы в рекламе лекарств",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/08-hcp-rx-modul.md",
+      "title": "HCP/Rx-модуль (реклама для мед/фарм работников)",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/09-bad.md",
+      "title": "БАД — специальные требования",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/10-nesovershennoletnie-detskie-ls.md",
+      "title": "Несовершеннолетние и детские лекарства",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/11-stimuliruyushchie-akcii.md",
+      "title": "Стимулирующие акции",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/12-tv-radio-zaklyuchenie.md",
+      "title": "ТВ/радио — заключение Министерства здравоохранения",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/13-digital-marketpleysy.md",
+      "title": "Digital и маркетплейсы",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/14-sankcii-otvetstvennost.md",
+      "title": "Санкции и распределение ответственности",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-uz/15-bad-perehod-sanpin.md",
+      "title": "БАД — СанПиН № 0110-26 (действует с 01.10.2026)",
+      "playbook_jurisdiction": "UZ",
+      "expected": [
+        "UZ"
+      ],
+      "prefix_variants": [
+        "Узбекистан",
+        "РУз",
+        "UZ",
+        "ЗРУ-776",
+        "lex.uz",
+        "Ўзбекистон",
+        "O‘zbekiston"
+      ],
+      "observed_full_text_query_only": "uzbekistan",
+      "observed_prefix_query_only": {
+        "Узбекистан": "uzbekistan",
+        "РУз": "default_main_corpus",
+        "UZ": "default_main_corpus",
+        "ЗРУ-776": "default_main_corpus",
+        "lex.uz": "uzbekistan",
+        "Ўзбекистон": "default_main_corpus",
+        "O‘zbekiston": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/01-primenimost-reklama-informaciya.md",
+      "title": "Применимость закона РК и тест «реклама / информация»",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/02-yazyk.md",
+      "title": "Язык рекламы (казахский / русский)",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/03-markirovka-onlayn-reklamy.md",
+      "title": "Маркировка онлайн-рекламы",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/04-obshchaya-chast.md",
+      "title": "Общая часть: недостоверная, недобросовестная, неэтичная, скрытая реклама",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/05-registraciya-gate.md",
+      "title": "Регистрация продукта (gate-проверка)",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "russia_eaeu",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/06-lp-naselenie-rx-otc.md",
+      "title": "Лекарственные препараты для населения: Rx / OTC",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/07-krasnye-claims-otc.md",
+      "title": "Красные claims OTC (лекарственные препараты)",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/08-hcp-etika-prodvizheniya.md",
+      "title": "HCP/Rx-модуль и этика продвижения",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/09-bad.md",
+      "title": "БАД — специальные требования",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "russia_eaeu",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/10-krasnye-claims-bad.md",
+      "title": "Красные claims БАД",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/11-vrachi-pacienty-deti.md",
+      "title": "Врачи, эксперты, пациенты и дети",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/12-disease-awareness.md",
+      "title": "Disease-awareness и образовательные проекты",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/13-internet-socseti.md",
+      "title": "Интернет и социальные сети (блогеры, affiliate, barter)",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/14-marketpleysy.md",
+      "title": "Маркетплейсы и интернет-магазины",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "russia_eaeu",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/15-predvaritelnaya-ocenka.md",
+      "title": "Предварительная оценка / заключение о соответствии рекламы",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "default_main_corpus",
+      "observed_prefix_query_only": {
+        "Казахстан": "default_main_corpus",
+        "РК": "default_main_corpus",
+        "KZ": "default_main_corpus",
+        "adilet.zan.kz": "default_main_corpus",
+        "zan.gov.kz": "default_main_corpus",
+        "Қазақстан": "default_main_corpus"
+      }
+    },
+    {
+      "path": "references/ad-playbook-cards-kz/16-otvetstvennost.md",
+      "title": "Ответственность (КоАП РК)",
+      "playbook_jurisdiction": "KZ",
+      "expected": [
+        "KZ"
+      ],
+      "prefix_variants": [
+        "Казахстан",
+        "РК",
+        "KZ",
+        "adilet.zan.kz",
+        "zan.gov.kz",
+        "Қазақстан"
+      ],
+      "observed_full_text_query_only": "russia_eaeu",
+      "observed_prefix_query_only": {
+        "Казахстан": "russia_eaeu",
+        "РК": "russia_eaeu",
+        "KZ": "russia_eaeu",
+        "adilet.zan.kz": "russia_eaeu",
+        "zan.gov.kz": "russia_eaeu",
+        "Қазақстан": "russia_eaeu"
+      }
+    }
+  ],
+  "kz_live_candidates": [
+    {
+      "adilet_id": "Z030000508_",
+      "url": "https://adilet.zan.kz/rus/docs/Z030000508_",
+      "card_numbers": [
+        "01",
+        "04",
+        "12"
+      ]
+    },
+    {
+      "adilet_id": "K2000000360",
+      "url": "https://adilet.zan.kz/rus/docs/K2000000360",
+      "card_numbers": [
+        "01",
+        "05",
+        "06",
+        "12",
+        "15"
+      ]
+    },
+    {
+      "adilet_id": "V2000021544",
+      "url": "https://adilet.zan.kz/rus/docs/V2000021544",
+      "card_numbers": [
+        "02",
+        "09",
+        "10",
+        "11",
+        "14"
+      ]
+    },
+    {
+      "adilet_id": "V2000021872",
+      "url": "https://adilet.zan.kz/rus/docs/V2000021872",
+      "card_numbers": [
+        "02",
+        "06",
+        "07",
+        "08",
+        "11"
+      ]
+    },
+    {
+      "adilet_id": "Z970000151_",
+      "url": "https://adilet.zan.kz/rus/docs/Z970000151_",
+      "card_numbers": [
+        "02"
+      ]
+    },
+    {
+      "adilet_id": "Z2300000018",
+      "url": "https://adilet.zan.kz/rus/docs/Z2300000018",
+      "card_numbers": [
+        "03"
+      ]
+    },
+    {
+      "adilet_id": "V2400034004",
+      "url": "https://adilet.zan.kz/rus/docs/V2400034004",
+      "card_numbers": [
+        "03"
+      ]
+    },
+    {
+      "adilet_id": "Z100000274_",
+      "url": "https://adilet.zan.kz/rus/docs/Z100000274_",
+      "card_numbers": [
+        "04"
+      ]
+    },
+    {
+      "adilet_id": "K1500000375",
+      "url": "https://adilet.zan.kz/rus/docs/K1500000375",
+      "card_numbers": [
+        "04"
+      ]
+    },
+    {
+      "adilet_id": "V1600014015",
+      "url": "https://adilet.zan.kz/rus/docs/V1600014015",
+      "card_numbers": [
+        "05",
+        "09"
+      ]
+    },
+    {
+      "adilet_id": "V2000021870",
+      "url": "https://adilet.zan.kz/rus/docs/V2000021870",
+      "card_numbers": [
+        "08"
+      ]
+    },
+    {
+      "adilet_id": "V2400034613",
+      "url": "https://adilet.zan.kz/rus/docs/V2400034613",
+      "card_numbers": [
+        "09",
+        "10"
+      ]
+    },
+    {
+      "adilet_id": "K1400000235",
+      "url": "https://adilet.zan.kz/rus/docs/K1400000235",
+      "card_numbers": [
+        "16"
+      ]
+    }
+  ],
+  "norm_routes_at_baseline": {
+    "KZ": {
+      "jurisdiction": "KZ",
+      "probe_performed": true,
+      "recommended_source": null,
+      "recommended_tools": [],
+      "routes": [],
+      "rule": "Search cards, SQLite results and snippets are navigation only. Use a route only when usable_now=true, open the full text and record edition/status/provenance.",
+      "coverage_gap": "no_connected_norm_verification_source"
+    },
+    "UZ": {
+      "jurisdiction": "UZ",
+      "probe_performed": true,
+      "recommended_source": null,
+      "recommended_tools": [],
+      "routes": [],
+      "rule": "Search cards, SQLite results and snippets are navigation only. Use a route only when usable_now=true, open the full text and record edition/status/provenance.",
+      "coverage_gap": "no_connected_norm_verification_source"
+    }
+  }
+}

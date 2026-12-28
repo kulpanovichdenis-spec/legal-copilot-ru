@@ -38,7 +38,7 @@ function Invoke-IfPresent {
     }
 }
 
-Invoke-Checked "Codex skill discovery" { powershell -ExecutionPolicy Bypass -File tools/setup_codex_skills.ps1 }
+Invoke-Checked "Skill discovery links" { powershell -ExecutionPolicy Bypass -File tools/setup_codex_skills.ps1 }
 Invoke-Checked "Codex configuration" { python tools/codex_config_check.py }
 Invoke-Checked "Python syntax" { python -m compileall -q tools }
 Invoke-IfPresent "tools/skill_lint/lint_skills.py" "Skill linter selftest" { python tools/skill_lint/lint_skills.py selftest }

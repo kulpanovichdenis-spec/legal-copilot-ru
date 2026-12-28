@@ -31,9 +31,10 @@ now verified_fulltext.
 Usage:
     python -m tools.court_jurisdiction.state_duty calculate
         --regime GPK|APK
-        --claim-type property_assessable|fixed|writ_of_payment|other
+        --claim-type property_assessable|fixed|writ_of_payment|bankruptcy_incidental|
+                     arbitral_award_enforcement|arbitral_award_annulment|other
         [--fixed-category CODE] [--claimant-type individual|organization]
-        [--amount N] [--consumer] [--exemption CODE ...]
+        [--amount N] [--exemption CODE ...]
         [--calculation-date YYYY-MM-DD] [--claims-file claims.json]
     python -m tools.court_jurisdiction.state_duty list-rules --regime GPK|APK
     python -m tools.court_jurisdiction.state_duty selftest
@@ -55,7 +56,10 @@ for _stream in (sys.stdout, sys.stderr):
 
 RULES_DIR = Path(__file__).parent / "rules"
 REGIMES = ("GPK", "APK")
-CLAIM_TYPES = ("property_assessable", "fixed", "writ_of_payment", "other")
+# Доля от шкалы пп. 1 п. 1: 30 % — лист по решению третейского суда, 100 % — отмена такого решения.
+SHARE_TYPES = ("arbitral_award_enforcement", "arbitral_award_annulment")
+CLAIM_TYPES = ("property_assessable", "fixed", "writ_of_payment", "bankruptcy_incidental", *SHARE_TYPES, "other")
+APPEAL_CATEGORIES = ("appeal", "cassation", "cassation_supreme")
 
 
 class StateDutyError(Exception):
@@ -116,7 +120,8 @@ def _property_rule(regime: str, calc_date: dt.date):
 
 # ---------- exemption check (ТЗ §67-70, EXEMPTION CHECK) ----------
 
-def check_exemptions(regime: str, exemption_codes: list[str], amount: float | None) -> dict:
+def check_exemptions(regime: str, exemption_codes: list[str], amount: float | None,
+                     claim_type: str = "property_assessable", fixed_category: str | None = None) -> dict:
     """Always runs (ТЗ §67: 'до выдачи суммы обязательно выполнить EXEMPTION CHECK'),
     even with an empty exemption_codes list — the result records what was checked
     and found, so 'no exemption' is a documented outcome, not a silent skip."""
@@ -139,7 +144,19 @@ def check_exemptions(regime: str, exemption_codes: list[str], amount: float | No
             entry["amount_after_exemption"] = 0
         elif rule["type"] == "threshold":
             threshold = rule["threshold_amount"]
-            if amount is None:
+            if claim_type == "fixed" or (claim_type == "bankruptcy_incidental" and fixed_category):
+                # Порог из п. 3 ст. 333.36 / 333.37 касается только имущественных и смешанных исков;
+                # требование без цены иска освобождено по п. 2 полностью.
+                if rule.get("property_only"):
+                    entry["status"] = "CANNOT_APPLY"
+                    entry["note"] = "льгота дана только по искам имущественного характера — применимость решает юрист"
+                else:
+                    entry["status"] = "EXEMPT"
+                    entry["amount_after_exemption"] = 0
+                    if fixed_category in APPEAL_CATEGORIES:
+                        entry["note"] = ("освобождение жалоб — по п. 2; для потребителей так же считает Минфин "
+                                         "(письмо от 14.03.2025 № 03-05-06-03/25128, не норма права)")
+            elif amount is None:
                 entry["status"] = "CANNOT_APPLY"
                 entry["note"] = "нужна цена иска, чтобы применить порог льготы"
             elif amount <= threshold:
@@ -147,7 +164,14 @@ def check_exemptions(regime: str, exemption_codes: list[str], amount: float | No
                 entry["amount_after_exemption"] = 0
             else:
                 entry["status"] = "PARTIAL"
-                entry["excess_over_threshold"] = round(amount - threshold, 2)
+                entry["threshold_amount"] = threshold
+        elif rule["type"] == "share":
+            if claim_type == "property_assessable":
+                entry["status"] = "PARTIAL_SHARE"
+                entry["exempt_percent"] = rule["exempt_percent"]
+            else:
+                entry["status"] = "CANNOT_APPLY"
+                entry["note"] = "льгота дана по искам имущественного характера — применимость решает юрист"
         result["matches"].append(entry)
     return result
 
@@ -159,7 +183,6 @@ def _calculate(
     claim_type: str,
     claimant_type: str | None = None,
     amount: float | None = None,
-    consumer: bool = False,
     exemption_codes: list[str] | None = None,
     calculation_date: dt.date | None = None,
     fixed_category: str | None = None,
@@ -170,7 +193,7 @@ def _calculate(
         raise StateDutyError(f"claim_type должен быть один из {CLAIM_TYPES}, получено {claim_type!r}")
     calc_date = calculation_date or dt.date.today()
 
-    exemption_result = check_exemptions(regime, exemption_codes or [], amount)
+    exemption_result = check_exemptions(regime, exemption_codes or [], amount, claim_type, fixed_category)
     full_exempt = next((m for m in exemption_result["matches"] if m.get("status") == "EXEMPT"), None)
 
     out = {
@@ -189,6 +212,22 @@ def _calculate(
         return out
 
     partial = next((m for m in exemption_result["matches"] if m.get("status") == "PARTIAL"), None)
+    share = next((m for m in exemption_result["matches"] if m.get("status") == "PARTIAL_SHARE"), None)
+
+    if partial and claim_type != "property_assessable":
+        out.update(status="MANUAL_REVIEW_REQUIRED",
+                   note="цена требования выше порога льготы, а п. 3 ст. 333.36 / 333.37 НК РФ говорит только об "
+                        "исковых заявлениях — размер пошлины для этого заявления определяет юрист")
+        return out
+    if partial and share:
+        out.update(status="MANUAL_REVIEW_REQUIRED",
+                   note="одновременно заявлены льгота с порогом и льгота в части пошлины — порядок их сочетания "
+                        "НК РФ не определяет, решает юрист")
+        return out
+    not_applied = [m["note"] for m in exemption_result["matches"]
+                   if m.get("status") == "CANNOT_APPLY" and claim_type != "property_assessable"]
+    if not_applied:
+        out["warning"] = "; ".join(not_applied)
 
     if claim_type == "property_assessable":
         if amount is None:
@@ -200,24 +239,23 @@ def _calculate(
                         missing=[f"нет версии правила property_assessable/{regime} на дату {calc_date}"])
             return out
 
-        base_amount = amount if partial is None else partial["excess_over_threshold"]
-        duty, bracket = calc_bracket(base_amount, rule["brackets"])
-
-        discount_note = None
-        if consumer and regime == "GPK":
-            disc_rules = load_rates().get("consumer_discount", {}).get("GPK", [])
-            disc_rule = _select_versioned(disc_rules, calc_date)
-            if disc_rule:
-                duty = round(duty * disc_rule["percent_of_base"] / 100.0, 2)
-                discount_note = disc_rule["source"]
+        duty, bracket = calc_bracket(amount, rule["brackets"])
+        if partial:
+            # п. 3 ст. 333.36 / п. 3 ст. 333.37 НК РФ: пошлина с полной цены иска минус
+            # пошлина с суммы порога — не пошлина с превышения (шкала прогрессивная).
+            threshold_duty, _ = calc_bracket(partial["threshold_amount"], rule["brackets"])
+            out["full_duty"], out["threshold_duty"] = duty, threshold_duty
+            duty = round(duty - threshold_duty, 2)
+        if share:
+            out["full_duty"] = duty
+            duty = round(duty * (100 - share["exempt_percent"]) / 100.0, 2)
 
         out.update(
-            status="PARTIALLY_EXEMPT" if partial else "PAYABLE",
+            status="PARTIALLY_EXEMPT" if partial or share else "PAYABLE",
             amount=duty,
             legal_basis=rule["source"],
             rule_id=rule["rule_id"],
             bracket_used=bracket,
-            consumer_discount_applied=discount_note,
         )
         if rule["confidence"] != "verified_fulltext":
             out["warning"] = "правило не сверено дословно — confidence=" + rule["confidence"]
@@ -281,6 +319,32 @@ def _calculate(
             out["warning"] = "правило не сверено дословно — confidence=" + rule["confidence"]
         return out
 
+    if claim_type in SHARE_TYPES or claim_type == "bankruptcy_incidental":
+        section = "bankruptcy_incidental_dispute" if claim_type == "bankruptcy_incidental" else claim_type
+        rule = _select_versioned(load_rates().get(section, {}).get(regime, []), calc_date)
+        if rule is None:
+            out.update(status="CANNOT_CALCULATE",
+                       missing=[f"нет версии правила {claim_type}/{regime} на дату {calc_date}"])
+            return out
+        if claim_type == "bankruptcy_incidental" and fixed_category:
+            # База — пошлина за само требование по любому подходящему подпункту п. 1 ст. 333.21.
+            if fixed_category not in rule["base_categories"]:
+                out.update(status="CANNOT_CALCULATE",
+                           missing=[f"категория '{fixed_category}' не используется как база обособленного спора; "
+                                    f"допустимы: {', '.join(rule['base_categories'])}"])
+                return out
+            base = _calculate(regime, "fixed", claimant_type, calculation_date=calc_date,
+                              fixed_category=fixed_category)
+        else:
+            base = _calculate(regime, "property_assessable", amount=amount, calculation_date=calc_date)
+        if base["status"] != "PAYABLE":
+            out.update(status=base["status"], missing=base.get("missing"))
+            return out
+        out.update(status="PAYABLE", amount=round(base["amount"] * rule["percent"] / 100.0, 2),
+                   legal_basis=rule["source"], rule_id=rule["rule_id"],
+                   duty_base=base["amount"], duty_base_basis=base["legal_basis"])
+        return out
+
     # claim_type == "other": genuinely not covered by any coded table.
     out.update(
         status="MANUAL_REVIEW_REQUIRED",
@@ -312,39 +376,77 @@ def calculate(*args, **kwargs) -> dict:
     return out
 
 
+def _property_part(claims: list[dict], regime: str, calculation_date: dt.date | None,
+                   exemption_codes: list[str] | None) -> dict:
+    """Пошлина по имущественным требованиям одного заявления."""
+    if not claims:
+        return {"status": "NOT_APPLICABLE", "amount": 0,
+                "note": "имущественных требований нет — пошлина по пп. 1 п. 1 не начисляется"}
+
+    def duty(amount: float, codes: list[str] | None = None) -> dict:
+        return calculate(regime=regime, claim_type="property_assessable", amount=amount,
+                         calculation_date=calculation_date, exemption_codes=codes)
+
+    total = sum(c["amount"] for c in claims)
+    summed = duty(total, exemption_codes)
+    # Требования с одним `group` — части одного денежного требования (долг, проценты, неустойка).
+    groups: dict[Any, float] = {}
+    for i, c in enumerate(claims):
+        key = c.get("group") or ("_single", i)
+        groups[key] = groups.get(key, 0) + c["amount"]
+    if regime != "GPK" or len(groups) == 1 or summed["status"] not in ("PAYABLE", "PARTIALLY_EXEMPT"):
+        return summed
+
+    # ГПК: п. 10 ч. 1 ст. 91 — цена иска «исходя из каждого требования в отдельности».
+    # Решение юриста 2026-12-28: показывать обе суммы, выбирает юрист.
+    separate = sum(duty(a)["amount"] for a in groups.values())
+    for m in summed["exemption_check"]["matches"]:
+        if m.get("status") == "PARTIAL":
+            separate = max(0, separate - duty(m["threshold_amount"])["amount"])
+        elif m.get("status") == "PARTIAL_SHARE":
+            separate = separate * (100 - m["exempt_percent"]) / 100.0
+    separate = round(separate, 2)
+    if separate == summed["amount"]:
+        return summed
+    return {
+        "status": "MANUAL_REVIEW_REQUIRED",
+        "exemption_check": summed["exemption_check"],
+        "options": [
+            {"method": "each_claim_separately", "amount": separate, "payable_rub": to_full_rubles(separate),
+             "basis": "п. 10 ч. 1 ст. 91 ГПК РФ — исходя из каждого требования в отдельности"},
+            {"method": "sum_of_claims", "amount": summed["amount"], "payable_rub": summed["payable_rub"],
+             "basis": "сложение требований; прямого правила в ГПК РФ нет"},
+        ],
+        "note": "самостоятельные имущественные требования в СОЮ: сумму выбирает юрист. Если это части одного "
+                "денежного требования (долг, проценты, неустойка), задать им одинаковый `group`.",
+    }
+
+
 def calculate_multiple(claims: list[dict], regime: str, calculation_date: dt.date | None = None,
                         exemption_codes: list[str] | None = None) -> dict:
-    """Multiple claims (ТЗ §65-66): property_assessable amounts are summed into
-    one combined price of claim (цена иска) before bracket calculation. This
-    exact rule is dословно verified for АПК (ст. 333.22 п. 1 пп. 2: "Цена иска,
-    состоящего из нескольких самостоятельных требований, определяется исходя
-    из суммы всех требований"); for ГПК it follows the same general procedural
-    principle (ГПК ст. 91) — ст. 333.20 НК РФ does not restate it separately.
-    Non-property/fixed/other claims in the same filing are calculated
-    separately per claim (ст. 333.20 п. 1 пп. 1 / ст. 333.22 п. 1 пп. 1: paid
-    on top of the property duty, not merged into it)."""
-    property_total = sum(c["amount"] for c in claims if c.get("type") == "property_assessable")
-    other_claims = [c for c in claims if c.get("type") != "property_assessable"]
+    """Несколько требований в одном заявлении.
 
-    combined = calculate(regime=regime, claim_type="property_assessable",
-                          amount=property_total, calculation_date=calculation_date,
-                          exemption_codes=exemption_codes)
-    other_results = [
-        calculate(regime=regime, claim_type=c.get("type", "other"),
-                  claimant_type=c.get("claimant_type"), amount=c.get("amount"),
-                  fixed_category=c.get("fixed_category"), calculation_date=calculation_date)
-        for c in other_claims
-    ]
+    АПК: цена иска — сумма всех требований (пп. 3 п. 1 ст. 333.22 НК РФ). ГПК: см. _property_part.
+    Неимущественные требования оплачиваются отдельно (пп. 1 п. 1 ст. 333.20 и пп. 1 п. 1 ст. 333.22 НК РФ).
+    Льготы заявителя действуют на все требования; у отдельного неимущественного требования их можно
+    заменить ключом `exemption_codes`."""
+    property_claims = [c for c in claims if c.get("type") == "property_assessable"]
+    other_claims = [c for c in claims if c.get("type") != "property_assessable"]
     return {
         "claims_count": len(claims),
-        "property_claims_summed_to": property_total,
-        "combined_property_duty": combined,
-        "other_claims": other_results,
-        "note": "цена иска по нескольким имущественным требованиям суммируется "
-                "(верифицировано дословно для АПК — ст. 333.22 п. 1 пп. 2); "
-                "неимущественные/прочие требования в той же сумме не участвуют "
-                "— уплачиваются отдельно, сверх суммы по имущественным требованиям "
-                "(ст. 333.20 п. 1 пп. 1 ГПК / ст. 333.22 п. 1 пп. 1 АПК).",
+        "property_claims_summed_to": sum(c["amount"] for c in property_claims),
+        "combined_property_duty": _property_part(property_claims, regime, calculation_date, exemption_codes),
+        "other_claims": [
+            calculate(regime=regime, claim_type=c.get("type", "other"),
+                      claimant_type=c.get("claimant_type"), amount=c.get("amount"),
+                      fixed_category=c.get("fixed_category"), calculation_date=calculation_date,
+                      exemption_codes=c.get("exemption_codes", exemption_codes))
+            for c in other_claims
+        ],
+        "note": "АПК: имущественные требования складываются (пп. 3 п. 1 ст. 333.22 НК РФ). ГПК: складываются только "
+                "части одного требования, для самостоятельных — выбор юриста (п. 10 ч. 1 ст. 91 ГПК РФ). "
+                "Неимущественные требования оплачиваются сверх имущественных (пп. 1 п. 1 ст. 333.20 и "
+                "пп. 1 п. 1 ст. 333.22 НК РФ).",
     }
 
 
@@ -359,7 +461,7 @@ def cmd_calculate(args) -> int:
     else:
         result = calculate(
             regime=args.regime, claim_type=args.claim_type, claimant_type=args.claimant_type,
-            amount=args.amount, consumer=args.consumer, exemption_codes=args.exemption,
+            amount=args.amount, exemption_codes=args.exemption,
             calculation_date=calc_date, fixed_category=args.fixed_category,
         )
     print(json.dumps(result, ensure_ascii=False, indent=2))
@@ -389,7 +491,6 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--fixed-category")
     c.add_argument("--claimant-type", choices=("individual", "organization", "debtor_self"))
     c.add_argument("--amount", type=float)
-    c.add_argument("--consumer", action="store_true")
     c.add_argument("--exemption", action="append", default=[])
     c.add_argument("--calculation-date")
     c.add_argument("--claims-file")
@@ -448,11 +549,11 @@ def selftest() -> int:
     assert r["status"] == "EXEMPT", r
     ok += 1
 
-    # 7. Threshold exemption: over threshold -> PARTIALLY_EXEMPT on the excess only.
+    # 7. Threshold exemption: over threshold -> duty(full) - duty(threshold), п. 3 ст. 333.36.
     r = calculate(regime="GPK", claim_type="property_assessable", amount=1_100_000,
                   exemption_codes=["consumer_claims"])
     assert r["status"] == "PARTIALLY_EXEMPT", r
-    assert r["amount"] == calc_bracket(100000, load_rates()["property_assessable"]["GPK"][0]["brackets"])[0], r
+    assert r["amount"] == 1000, r  # 26 000 − 25 000
     ok += 1
 
     # 8. Unknown exemption code -> flagged, not silently ignored either way.
@@ -462,10 +563,11 @@ def selftest() -> int:
     assert r["status"] == "PAYABLE", r  # unknown code does not fabricate an exemption
     ok += 1
 
-    # 9. Consumer discount (ст. 333.19 п.2): 50% of base duty.
-    r = calculate(regime="GPK", claim_type="property_assessable", amount=700000, consumer=True)
-    full = calculate(regime="GPK", claim_type="property_assessable", amount=700000)
-    assert r["amount"] == round(full["amount"] * 0.5, 2), r
+    # 9. Прогрессивная шкала: 3 млн и 10 млн с порогом 1 млн; скидки 50 % в НК РФ нет.
+    for claim, expected in ((3_000_000, 20000), (10_000_000, 62000)):
+        r = calculate(regime="GPK", claim_type="property_assessable", amount=claim,
+                      exemption_codes=["consumer_claims"])
+        assert r["amount"] == expected, r
     ok += 1
 
     # 10. Fixed non-property (verified_fulltext, 2026-09-16 correction) -> PAYABLE now,
@@ -520,6 +622,7 @@ def selftest() -> int:
     ok += 1
 
     # 17. Writ of payment (ГПК): 50% of property duty, no floor.
+    full = calculate(regime="GPK", claim_type="property_assessable", amount=700000)
     r = calculate(regime="GPK", claim_type="writ_of_payment", amount=700000)
     assert r["amount"] == round(full["amount"] * 0.5, 2), r
     ok += 1
@@ -535,13 +638,16 @@ def selftest() -> int:
     assert r["status"] == "CANNOT_CALCULATE", r
     ok += 1
 
-    # 20. Multiple property claims are summed before bracket calculation.
-    m = calculate_multiple([
-        {"type": "property_assessable", "amount": 400000},
-        {"type": "property_assessable", "amount": 300000},
-    ], regime="GPK")
+    # 20. ГПК: части одного требования складываются; самостоятельные — обе суммы на выбор юриста.
+    pair = [{"type": "property_assessable", "amount": 400000}, {"type": "property_assessable", "amount": 300000}]
+    m = calculate_multiple([{**c, "group": "loan"} for c in pair], regime="GPK")
     assert m["property_claims_summed_to"] == 700000, m
     assert m["combined_property_duty"]["amount"] == full["amount"], m
+    m = calculate_multiple(pair, regime="GPK")["combined_property_duty"]
+    assert m["status"] == "MANUAL_REVIEW_REQUIRED" and "amount" not in m, m
+    assert [o["amount"] for o in m["options"]] == [22500, 19000], m
+    m = calculate_multiple(pair, regime="APK")["combined_property_duty"]
+    assert m["status"] == "PAYABLE" and m["amount"] == 40000, m
     ok += 1
 
     # 21. Negative amount rejected outright.
@@ -556,6 +662,66 @@ def selftest() -> int:
     assert to_full_rubles(1000.01) == 1001 and to_full_rubles(1000.00) == 1000, "целые рубли не трогать"
     r = calculate(regime="APK", claim_type="property_assessable", amount=5464851.27)
     assert r["amount"] == 188945.54 and r["payable_rub"] == 188946 and "52" in r["rounding_basis"], r
+    ok += 1
+
+    # 23. Обособленный банкротный спор — 50 % от пошлины за само требование, а не от пп. 8.
+    r = calculate(regime="APK", claim_type="bankruptcy_incidental", amount=10_000_000)
+    assert r["amount"] == 162500 and r["duty_base"] == 325000, r
+    r = calculate(regime="APK", claim_type="bankruptcy_incidental", fixed_category="non_property",
+                  claimant_type="organization")
+    assert r["amount"] == 25000, r
+    r = calculate(regime="APK", claim_type="bankruptcy_incidental", fixed_category="bankruptcy_petition",
+                  claimant_type="organization")
+    assert r["status"] == "CANNOT_CALCULATE", r
+    r = calculate(regime="APK", claim_type="bankruptcy_incidental", amount=10_000_000,
+                  exemption_codes=["bankruptcy_creditors_confirmed"])
+    assert r["status"] == "EXEMPT", r
+    assert calculate(regime="GPK", claim_type="bankruptcy_incidental", amount=1)["status"] == "CANNOT_CALCULATE"
+    ok += 1
+
+    # 24. Льгота с порогом: чисто неимущественный иск освобождён (п. 2); приказ свыше порога — юристу.
+    for regime, code in (("GPK", "consumer_claims"), ("APK", "disabled_claimant")):
+        r = calculate(regime=regime, claim_type="fixed", fixed_category="non_property",
+                      claimant_type="individual", exemption_codes=[code])
+        assert r["status"] == "EXEMPT", r
+    r = calculate(regime="GPK", claim_type="fixed", fixed_category="non_property", claimant_type="individual",
+                  exemption_codes=["pensioners_pension_claims"])
+    assert r["status"] == "PAYABLE" and "warning" in r, r
+    r = calculate(regime="GPK", claim_type="writ_of_payment", amount=1_500_000, exemption_codes=["disabled_claimant"])
+    assert r["status"] == "MANUAL_REVIEW_REQUIRED" and "amount" not in r, r
+    ok += 1
+
+    # 25. Смешанный иск: льгота действует и на неимущественное требование; без имущественных — нет их пошлины.
+    moral = {"type": "fixed", "fixed_category": "non_property", "claimant_type": "individual"}
+    for code, amount, expected in (("labor_claims", 5_000_000, 0), ("consumer_claims", 500_000, 0),
+                                   ("consumer_claims", 3_000_000, 20000)):
+        m = calculate_multiple([{"type": "property_assessable", "amount": amount}, moral], regime="GPK",
+                               exemption_codes=[code])
+        assert m["combined_property_duty"]["amount"] == expected and m["other_claims"][0]["amount"] == 0, m
+    m = calculate_multiple([moral, moral], regime="APK")
+    assert m["combined_property_duty"]["status"] == "NOT_APPLICABLE", m
+    assert [o["amount"] for o in m["other_claims"]] == [15000, 15000], m
+    ok += 1
+
+    # 26. Шкала ГПК действует с той же даты, что остальные ставки 259-ФЗ; единственное жильё — платится 30 %.
+    r = calculate(regime="GPK", claim_type="property_assessable", amount=700000,
+                  calculation_date=dt.date(2024, 12, 1))
+    assert r["amount"] == 19000, r
+    r = calculate(regime="GPK", claim_type="property_assessable", amount=700000, exemption_codes=["only_housing_claims"])
+    assert r["status"] == "PARTIALLY_EXEMPT" and r["amount"] == 5700, r
+    ok += 1
+
+    # 27. Решения третейских судов и новые фиксированные ставки.
+    r = calculate(regime="APK", claim_type="arbitral_award_enforcement", amount=10_000_000)
+    assert r["amount"] == 97500, r
+    r = calculate(regime="GPK", claim_type="arbitral_award_annulment", amount=700000)
+    assert r["amount"] == 19000, r
+    for regime, cat, expected in (("APK", "injunction", 30000), ("GPK", "injunction", 10000),
+                                  ("APK", "new_circumstances", 30000), ("GPK", "new_circumstances", 10000),
+                                  ("APK", "duplicate_writ", 10000), ("GPK", "duplicate_writ", 1500),
+                                  ("APK", "enforcement_motions", 10000), ("GPK", "enforcement_motions", 3000),
+                                  ("GPK", "default_judgment_review", 1500), ("GPK", "alimony", 150)):
+        assert calculate(regime=regime, claim_type="fixed", fixed_category=cat)["amount"] == expected, (regime, cat)
     ok += 1
 
     print(f"selftest OK ({ok} проверок)")

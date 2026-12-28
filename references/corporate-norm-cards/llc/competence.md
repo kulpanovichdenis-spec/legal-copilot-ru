@@ -11,6 +11,7 @@ primary_source_url:
   - "http://pravo.gov.ru/proxy/ips/?doc_itself=&nd=102051516&fulltext=1"
 article_or_clause:
   - "ст. 33"
+  - "ГК РФ ст. 65.3 п. 2"
 rule_type: mandatory
 amendment_risk: medium
 verification_required: true

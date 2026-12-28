@@ -41,9 +41,10 @@ build/
 *.swo
 *~
 
-# Codex repo-skill discovery link. The canonical files remain in skills/;
-# tools/setup_codex_skills.ps1 creates this local junction on Windows.
+# Repo-skill discovery links (Codex, Claude Code). The canonical files remain in skills/;
+# tools/setup_codex_skills.ps1 creates these local junctions on Windows.
 .agents/skills/
+.claude/skills/
 
 # Personal local notes
 NOTES.local.md

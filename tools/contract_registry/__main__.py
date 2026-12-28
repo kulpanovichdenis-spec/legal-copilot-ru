@@ -53,6 +53,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--key", required=True); p.add_argument("--file", required=True, type=Path)
     p.add_argument("--kind", required=True); p.add_argument("--status", required=True)
     p.add_argument("--evidence", default=""); p.add_argument("--date", default="")
+    p.add_argument("--no-copy", action="store_true", help="документ из 1С: хранить текст и хеш, файл не копировать")
     p = sub.add_parser("set-doc-status")
     p.add_argument("--key", required=True); p.add_argument("--doc", required=True)
     p.add_argument("--status", required=True, choices=dossier.STATUSES); p.add_argument("--evidence", default="")
@@ -96,7 +97,8 @@ def run(argv: list[str]) -> int:
             _out({"dossier": str(dossier.init(root, a.key, a.counterparty, inn=a.inn,
                                               aliases=a.alias, temporary=a.temporary))})
         elif a.cmd == "add-doc":
-            _out(dossier.add_doc(root, a.key, a.file, kind=a.kind, status=a.status, evidence=a.evidence, date=a.date))
+            _out(dossier.add_doc(root, a.key, a.file, kind=a.kind, status=a.status, evidence=a.evidence, date=a.date,
+                                 no_copy=a.no_copy))
         elif a.cmd == "set-doc-status":
             _out(dossier.set_doc_status(root, a.key, a.doc, a.status, a.evidence))
         elif a.cmd == "sync-check":

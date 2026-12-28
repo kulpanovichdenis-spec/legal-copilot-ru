@@ -2,7 +2,7 @@
 status: draft
 jurisdiction: [RU, EAEU]
 created: 2026-11-24
-last_researched: 2026-11-24
+last_researched: 2026-12-28
 owner: lawyer
 ---
 
@@ -28,7 +28,7 @@ owner: lawyer
 | Data Matrix, Честный знак, национальный каталог, СГР/ТУ в ГИС, вывод из оборота | [06. Цифровая маркировка](bad-markirovka-playbook-cards/06-digital-marking.md) |
 | Специальные требования к БАД, ЕСТ, упаковка, розница, дополнительные акты | [07. Дополнительные источники](bad-markirovka-playbook-cards/07-additional-sources.md) |
 | Редакция, статус, источник, порядок пополнения | [08. Реестр и обновление](bad-markirovka-playbook-cards/08-sources.md) |
-| Проект изменений, ещё не действующее правило | [09. Ожидаемые изменения](bad-markirovka-playbook-cards/09-change-watch.md) |
+| Принятое, но не вступившее в силу изменение; проект | [09. Ожидаемые изменения](bad-markirovka-playbook-cards/09-change-watch.md) |
 
 ## Связанные методики
 

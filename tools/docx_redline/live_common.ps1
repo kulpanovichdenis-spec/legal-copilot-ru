@@ -1,7 +1,49 @@
 ﻿# Общие функции для работы с уже запущенным Word юриста (живой документ, без копии).
 # Подключается через dot-source из live.ps1 и apply_ops.ps1 -Live.
 
+# GetActiveObject отдаёт Word, запущенный первым, — это может быть скрытый фоновый процесс (/Automation), а не окно юриста.
+# Поэтому сначала берём верхнее видимое окно Word и его объектную модель; GetActiveObject — запасной путь.
+function Get-VisibleWord {
+  if (-not ('LiveWordWindow' -as [type])) {
+    Add-Type -TypeDefinition @'
+using System;
+using System.Runtime.InteropServices;
+public static class LiveWordWindow {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern IntPtr FindWindowEx(IntPtr parent, IntPtr after, string cls, string title);
+  [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+  [DllImport("oleacc.dll")] static extern int AccessibleObjectFromWindow(IntPtr h, uint id, ref Guid iid, [MarshalAs(UnmanagedType.IDispatch)] out object obj);
+  static IntPtr FindDeep(IntPtr parent, string cls) {
+    IntPtr child = IntPtr.Zero;
+    while ((child = FindWindowEx(parent, child, null, null)) != IntPtr.Zero) {
+      IntPtr hit = FindWindowEx(parent, IntPtr.Zero, cls, null);
+      if (hit != IntPtr.Zero) return hit;
+      hit = FindDeep(child, cls);
+      if (hit != IntPtr.Zero) return hit;
+    }
+    return IntPtr.Zero;
+  }
+  public static object Get() {
+    IntPtr top = IntPtr.Zero;
+    while ((top = FindWindowEx(IntPtr.Zero, top, "OpusApp", null)) != IntPtr.Zero) {
+      if (!IsWindowVisible(top)) continue;
+      IntPtr pane = FindDeep(top, "_WwG");
+      if (pane == IntPtr.Zero) continue;
+      Guid iid = new Guid("00020400-0000-0000-C000-000000000046");
+      object obj;
+      if (AccessibleObjectFromWindow(pane, 0xFFFFFFF0, ref iid, out obj) == 0 && obj != null) return obj;
+    }
+    return null;
+  }
+}
+'@
+  }
+  $win = [LiveWordWindow]::Get()
+  if ($win) { $win.Application }
+}
+
 function Get-RunningWord {
+  try { $visible = Get-VisibleWord } catch { $visible = $null }
+  if ($visible) { return $visible }
   try { [Runtime.InteropServices.Marshal]::GetActiveObject('Word.Application') }
   catch { throw 'Word не запущен или недоступен (например, открыт с правами администратора). Откройте документ в обычном Word.' }
 }

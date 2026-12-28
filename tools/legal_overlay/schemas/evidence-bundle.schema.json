@@ -29,6 +29,8 @@
           "supports_issue": {"type": ["boolean", "null"]},
           "contradicts_issue": {"type": ["boolean", "null"]},
           "verification_status": {"enum": ["provider_result", "machine_reviewed", "human_verified"]},
+          "provider_status": {"type": ["string", "null"]},
+          "pinpoint": {"type": ["string", "null"]},
           "warnings": {"type": "array", "uniqueItems": true, "items": {"type": "string"}}
         }
       }

@@ -22,8 +22,8 @@
 2. `route = russia_eaeu` или `default_main_corpus` → НПА/практика через `search_legal_kb`; доктрина через `search_doctrine`.
 3. `route = russia_doctrine` → `search_doctrine`, затем `get_doctrine_unit`; нормы и судебные акты проверяются отдельно.
 4. `route = russia_labor_guidance` → `search_official_labor_guidance`, затем `get_official_labor_guidance`; параллельно найти применимую норму через `search_legal_kb` и проверить её обычным capability-маршрутом.
-5. `route = uzbekistan` → `search_uzbek_legal_memory`. Если router вернул `collections` — передать подходящую в параметр `collection`: `advertising`, `medicines`, `registration`, `liability`, `permits`.
-6. `route = needs_clarification` → **базы не смешивать**; уточнить юрисдикцию у юриста. Исключение — юрист явно просит сравнение РФ vs Узбекистан.
+5. `route = uzbekistan` → `search_uzbek_legal_memory(query, limit)`: только нормы, практики и доктрины в корпусе нет. `route = kazakhstan` → локальной базы нет, работать по `references/adilet-kz-search-protocol.md`. `route = multi_jurisdiction` → отдельный запрос по каждой ветви из `branches`.
+6. `route = needs_clarification` / `unsupported_jurisdiction` → **не искать, базы не смешивать**; задать юристу `clarification_question`. Если страна ясна из задачи или плейбука, сразу передать `jurisdiction` / `playbook_jurisdiction`.
 7. **Узбекистан:** `not_verified` карточки **не использовать как право**.
 8. `verification_pending` — только как **указатель на необходимость проверки**, не как подтверждённую норму (маркер `[ПРОВЕРИТЬ ИСТОЧНИК]`).
 9. **Санкции за рекламу в Узбекистане:** использовать **ст. 47 Закона о рекламе** (Law on Advertising, article 47 units) и **ст. 178¹ КоАО**. **Ст. 189 — только для порнографической продукции**, не как общая ответственность за рекламу.
@@ -102,13 +102,12 @@
 ### Узбекистан (отдельный корпус — только для узбекских вопросов)
 | Намерение юриста | Запрос |
 |---|---|
-| «не уверен, какая юрисдикция» | `legal-overlay.route_legal_query(query)` — вернёт route + `recommended_tool` + (для Узбекистана) `collections` |
+| «не уверен, какая юрисдикция» | `legal-overlay.route_legal_query(query)` — вернёт route + `recommended_tool`, для сравнения – `branches` |
 | «право Узбекистана по теме» | `legal-overlay.search_uzbek_legal_memory(query, limit=10)` |
-| «по конкретной коллекции» | `legal-overlay.search_uzbek_legal_memory(query, collection="advertising")` — collections: `advertising`, `medicines`, `registration`, `liability`, `permits` |
-| «прочитать узбекскую карточку» | `legal-overlay.get_uzbek_legal_card(path)` |
+| «прочитать узбекскую карточку» | `legal-overlay.get_uzbek_legal_card(document_id)` |
 | «состояние корпуса / статусы verification» | `legal-overlay.uzbek_legal_status()` |
 
-**Правила** (полностью — в «Дереве маршрутизации» выше): вопрос **не про Узбекистан → не трогать**; `include_not_verified=false`; `not_verified` — не право; `verification_pending` — только указатель на проверку. **Санкции за рекламу:** ст. 47 Закона о рекламе + ст. 178¹ КоАО; **ст. 189 — только порнопродукция**, не общая рекламная ответственность. Узбекское право не смешивать с РФ/ЕАЭС.
+**Правила** (полностью — в «Дереве маршрутизации» выше): вопрос **не про Узбекистан → не трогать**; `not_verified` — не право; `verification_pending` — только указатель на проверку. **Санкции за рекламу:** ст. 47 Закона о рекламе + ст. 178¹ КоАО; **ст. 189 — только порнопродукция**, не общая рекламная ответственность. Узбекское право не смешивать с РФ/ЕАЭС.
 
 ### Подзаконка / практика, которых нет локально
 | Намерение | Куда |

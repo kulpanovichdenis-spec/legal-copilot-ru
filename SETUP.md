@@ -183,16 +183,14 @@ python tools\doc_ingest\test_ocr.py
 
 Не копировать инструкции и skills вручную в другие каталоги проекта.
 
-### Шаг 4. Подключить repo-skills к Codex
-
-Если пользователь работает в Codex:
+### Шаг 4. Подключить repo-skills к Codex и Claude Code
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File tools/setup_codex_skills.ps1
 python tools/codex_config_check.py
 ```
 
-Скрипт создаёт `.agents/skills` как локальную ссылку на канонический каталог `skills/`. Для Claude этот шаг не нужен.
+Скрипт создаёт `.agents/skills` (Codex) и `.claude/skills` (Claude Code) — локальные ссылки на канонический каталог `skills/`. Вторая команда проверяет конфигурацию Codex. После создания ссылки открыть новую сессию.
 
 ### Шаг 5. Проверить локальные настройки
 

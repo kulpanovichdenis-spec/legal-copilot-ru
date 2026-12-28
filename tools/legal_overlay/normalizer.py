@@ -11,6 +11,9 @@ from typing import Any
 from .models import EvidenceItem
 
 
+_RECORD_JURISDICTIONS = {"ru": "RU", "russian_federation": "RU", "eaeu": "EAEU", "uz": "UZ", "kz": "KZ"}
+
+
 @dataclass(frozen=True)
 class NormalizationResult:
     evidence: tuple[EvidenceItem, ...]
@@ -76,6 +79,8 @@ def _server_type(item: dict[str, Any], expected_type: str) -> str:
         str(item.get(key) or "").casefold()
         for key in ("doc_type", "unit_type", "type")
     )
+    if str(item.get("record_type") or "").casefold().startswith("uzbek_norm"):
+        return "norm"
     if item.get("case_number") or "court" in raw or "case" in raw:
         return "case"
     if "authority" in raw or "agency" in raw:
@@ -124,13 +129,18 @@ def normalize_server_result(
         status = _string(item.get("verification_status") or item.get("status") or item.get("unit_status"))
         if status and status.casefold() in {"needs_review", "verification_pending", "not_verified"}:
             item_warnings.append(f"provider status requires review: {status}")
+        # The record knows its own country; the requested one must not be stamped on it.
+        native = _string(item.get("jurisdiction"))
+        record_jurisdiction = _RECORD_JURISDICTIONS.get(native.casefold(), native) if native else jurisdiction
+        if record_jurisdiction != jurisdiction:
+            item_warnings.append(f"record belongs to {record_jurisdiction}, not to the requested {jurisdiction}")
         evidence.append(
             EvidenceItem(
                 evidence_id=_evidence_id(provider_id, external_id, title),
                 type=_server_type(item, expected_type),
                 title=title,
                 date=_string(item.get("act_date") or item.get("decision_date") or item.get("effective_date") or item.get("date")),
-                jurisdiction=jurisdiction,
+                jurisdiction=record_jurisdiction,
                 source_provider=provider_id,
                 source_external_id=external_id,
                 source_url=_string(item.get("source_url") or item.get("url")),
@@ -142,6 +152,8 @@ def normalize_server_result(
                 contradicts_issue=None,
                 verification_status="provider_result",
                 warnings=tuple(dict.fromkeys(item_warnings)),
+                provider_status=status,
+                pinpoint=_string(item.get("article_ref")),
             )
         )
     return NormalizationResult(tuple(evidence), tuple(dict.fromkeys(warnings)))

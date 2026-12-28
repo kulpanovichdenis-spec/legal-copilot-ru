@@ -39,8 +39,34 @@
       "type": "integer",
       "minimum": 1
     },
+    "multi_branch": {
+      "type": "boolean",
+      "description": "legal-opinion: вопрос затрагивает несколько отраслей права. Обязательно при deep"
+    },
+    "document_type": {
+      "enum": [
+        "lawsuit",
+        "response",
+        "complaint",
+        "objections",
+        "explanations",
+        "pretension",
+        "formal",
+        "other"
+      ],
+      "description": "procedural-document-drafter, обязательно: иск / отзыв / жалоба / возражения / письменные объяснения / претензия / простой формальный документ / иное"
+    },
+    "administrative_offense": {
+      "type": "boolean",
+      "description": "procedural-document-drafter, обязательно: документ по делу об административном правонарушении"
+    },
+    "multi_part": {
+      "type": "boolean",
+      "description": "procedural-document-drafter, обязательно: объёмный документ с несколькими требованиями, основаниями или эпизодами"
+    },
     "document_kind": {
-      "type": "string"
+      "type": "string",
+      "description": "Название документа для человека; на обязательность проверок не влияет"
     },
     "checks": {
       "type": "array",

@@ -6,7 +6,7 @@ from typing import Any
 
 from ..config import ProviderConnection
 from ..models import ProviderDescriptor, ProviderHealth
-from ..sqlite_snapshot import SQLiteSnapshot, bounded_int, fts_query
+from ..sqlite_snapshot import SnapshotValidationError, SQLiteSnapshot, bounded_int, fts_query
 from .base import ProviderAdapter
 
 
@@ -105,12 +105,15 @@ class SQLiteLegalUzAdapter(ProviderAdapter):
         match = fts_query(query)
         result_limit = bounded_int(limit, default=10, minimum=1, maximum=50, name="limit")
         with self.snapshot.connect() as database:
+            columns = [row["name"] for row in database.execute("PRAGMA table_info(legal_uz_fts)")]
+            if "body" not in columns:
+                raise SnapshotValidationError("legal_uz_fts has no body column")
             rows = database.execute(
-                """
+                f"""
                 SELECT f.document_id, f.unit_id,
                        COALESCE(f.title, f.official_title) AS title,
                        f.act_number, f.heading, f.article_ref,
-                       snippet(legal_uz_fts, 6, '[', ']', ' … ', 36) AS snippet,
+                       snippet(legal_uz_fts, {columns.index("body")}, char(2), char(3), ' … ', 36) AS snippet,
                        d.record_type, d.jurisdiction, d.act_date, d.effective_date,
                        d.last_amendment_date, d.source_url, d.language, d.topic,
                        d.source_text_status, d.verification_status,
@@ -123,7 +126,14 @@ class SQLiteLegalUzAdapter(ProviderAdapter):
                 """,
                 (match, result_limit),
             ).fetchall()
-        return [dict(row) for row in rows]
+        results = []
+        for row in rows:
+            item = dict(row)
+            snippet = item["snippet"] or ""
+            item["matched_in"] = "body" if "\x02" in snippet else "heading_or_metadata"
+            item["snippet"] = snippet.replace("\x02", "[").replace("\x03", "]")
+            results.append(item)
+        return results
 
     def _get(self, arguments: dict[str, Any]) -> dict[str, Any]:
         document_id = str(arguments.get("document_id") or arguments.get("id") or "").strip()

@@ -141,16 +141,17 @@ search_doctrine(query="аренда", limit=10)
 
 **Маршрутизация по `route` (из `route_legal_query(query)` — вызывать, если юрисдикция не очевидна):**
 - `russia_eaeu` / `default_main_corpus` → `search_legal_kb`;
-- `uzbekistan` → `search_uzbek_legal_memory`; если router вернул `collections` — передать подходящую в параметр `collection`: `advertising`, `medicines`, `registration`, `liability`, `permits`;
-- `needs_clarification` → **базы не смешивать**, уточнить юрисдикцию (исключение — юрист явно просит сравнение РФ vs Узбекистан).
+- `uzbekistan` → `search_uzbek_legal_memory(query, limit)`;
+- `kazakhstan` → `references/adilet-kz-search-protocol.md` (локальной базы нет);
+- `multi_jurisdiction` → отдельный запрос по каждой ветви;
+- `needs_clarification` / `unsupported_jurisdiction` → не искать, уточнить у юриста.
 
-**Узбекистан** (только для узбекских вопросов; вопрос не про Узбекистан → корпус не трогать): `search_uzbek_legal_memory(query, collection, include_not_verified=false, limit)`, `get_uzbek_legal_card(path, max_chars)`, `uzbek_legal_status()`.
-- `not_verified` карточки **не использовать как право**; `include_not_verified` держать `false`.
+**Узбекистан** (только для узбекских вопросов; вопрос не про Узбекистан → корпус не трогать): `search_uzbek_legal_memory(query, limit)`, `get_uzbek_legal_card(document_id)`, `uzbek_legal_status()`.
+- `not_verified` карточки **не использовать как право**.
 - `verification_pending` — только **указатель на необходимость проверки** (`[ПРОВЕРИТЬ ИСТОЧНИК]`), не подтверждённая норма.
 - **Санкции за рекламу в Узбекистане:** ст. 47 Закона о рекламе (Law on Advertising, art. 47 units) + ст. **178¹ КоАО**. **Ст. 189 — только порнографическая продукция**, не общая рекламная ответственность.
 - **После поиска — раскрыть карточку** (`get_uzbek_legal_card` / `get_document` / `get_legal_text`), если нужен точный ответ.
 - Узбекское право не смешивать с РФ/ЕАЭС.
-- *(План разработчика базы: collections уже передаются в поиск; router 2-го уровня доводит выбор collection до автоматизма.)*
 
 ## Правила выбора инструмента
 

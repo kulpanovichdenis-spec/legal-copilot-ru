@@ -5,6 +5,7 @@ from __future__ import annotations
 from uuid import uuid4
 
 from .config import ConfigurationError
+from .jurisdiction import KZ_PROTOCOL, resolve_jurisdiction
 from .models import ContractValidationError, EvidenceBundle, LegalSearchRequest
 from .normalizer import (
     normalize_local_curated_result,
@@ -48,6 +49,18 @@ class LegalSearchEngine:
             raise RequestValidationError(str(exc)) from exc
 
         bundle = EvidenceBundle(request_id=f"lsr_{uuid4().hex}")
+        named = resolve_jurisdiction(request.issue)
+        if not named.default_applied and named.jurisdictions and request.jurisdiction not in named.jurisdictions:
+            bundle.warnings.append(
+                f"Issue text names {', '.join(named.jurisdictions)} but the search is limited to "
+                f"{request.jurisdiction}; check that the jurisdiction is right."
+            )
+        if request.jurisdiction == "KZ":
+            bundle.coverage_gaps.append(
+                f"No Kazakhstan source is connected for {', '.join(request.source_types)}; corpora were not mixed. "
+                f"Follow {KZ_PROTOCOL} in the browser."
+            )
+            return bundle.to_dict()
         if request.jurisdiction not in {"RU", "EAEU", "UZ"}:
             bundle.coverage_gaps.append(
                 f"Jurisdiction {request.jurisdiction} is not routed by normalized legal_search yet; corpora were not mixed."
@@ -80,6 +93,11 @@ class LegalSearchEngine:
             if not bundle.evidence:
                 bundle.coverage_gaps.append("No normalized evidence was returned for the requested source types.")
             return bundle.to_dict()
+
+        if request.jurisdiction == "UZ" and request.official_verification:
+            bundle.coverage_gaps.append(
+                "No official verification route is connected for UZ; check the edition on lex.uz manually."
+            )
 
         legislation_requested = "legislation" in request.source_types
         corpus_legislation_success = local_legislation_success
@@ -242,6 +260,11 @@ class LegalSearchEngine:
                 request.jurisdiction in {"RU", "EAEU"} and source_type == "doctrine"
             )
         )
+        if request.jurisdiction == "UZ":
+            for source_type in corpus_source_types:
+                if source_type != "legislation":
+                    bundle.coverage_gaps.append(f"The UZ corpus holds norms only; {source_type} is not covered.")
+            corpus_source_types = tuple(item for item in corpus_source_types if item == "legislation")
         if not corpus_source_types:
             return 0, False, False, True
         try:
@@ -267,7 +290,9 @@ class LegalSearchEngine:
                 tool_arguments = {"act_number": request.act_number, "limit": request.limit}
             elif source_type == "legislation":
                 tool_name = "search_legal_kb"
-                tool_arguments = {"query": request.issue, "limit": request.limit}
+                # The corpus is shared: over-fetch for EAEU, foreign records are dropped below.
+                fetch_limit = 50 if request.jurisdiction == "EAEU" else request.limit
+                tool_arguments = {"query": request.issue, "limit": fetch_limit}
             else:
                 tool_name, arguments_builder = SERVER_TOOLS[source_type]
                 tool_arguments = arguments_builder(request)
@@ -286,11 +311,14 @@ class LegalSearchEngine:
                 authority_level=self._authority(provider_id),
                 provider_id=provider_id,
             )
-            bundle.evidence.extend(normalized.evidence)
+            found = normalized.evidence
+            if source_type == "legislation" and request.jurisdiction == "EAEU":
+                found = tuple(item for item in found if item.jurisdiction == "EAEU")[: request.limit]
+            bundle.evidence.extend(found)
             bundle.warnings.extend(normalized.warnings)
-            total += len(normalized.evidence)
+            total += len(found)
             if source_type == "legislation":
-                legislation_success = any(item.type == "norm" for item in normalized.evidence)
+                legislation_success = any(item.type == "norm" for item in found)
         if provider_id in bundle.sources_attempted:
             bundle.sources_succeeded.append(provider_id)
         return total, legislation_success, server_dual_run, True
