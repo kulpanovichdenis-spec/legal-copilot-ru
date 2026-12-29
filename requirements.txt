@@ -22,6 +22,10 @@ httpx>=0.28
 python-docx>=1.1
 openpyxl>=3.1
 
+# === Чтение PDF: текст по страницам, картинки страниц для OCR и проверки вёрстки ===
+# doc_ingest, docx_redline, corporate_governance, claims_kit, brand_kit, business_comm.
+pymupdf>=1.24
+
 # === Локальный OCR для pre-LLM обезличивания (tools/pre_anonymize/ocr.py) ===
 # Сканы PDF и изображения → текст, полностью офлайн.
 # ТРЕБУЕТ нативный движок Tesseract (НЕ ставится через pip):

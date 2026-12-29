@@ -36,6 +36,6 @@
 - Базы: `references/legal-kb-usage.md`, `references/query-cookbook.md`, `references/mcp-health-check.md`
 - Прочее: `references/template-filling-rules.md`, `references/document-ingestion.md`, `references/docling-mcp-setup.md`, `tools/doc_ingest/README.md`, `references/profile-knowledge-layer.md`, `tools/claims_kit/check.py` (документы для суда в `profile/knowledge/claims/`), `skills/knowledge-intake/SKILL.md`, `tools/knowledge_ingest/intake.py`, `skills/playbook-builder/SKILL.md`, `skills/self-update/SKILL.md`, `tools/profile/`, `tools/self_update/update.py`, `references/execution-profiles.md`, `references/clause-review-response-schema.md`, `references/contract-review-response-schema.md`
 - `references/ad-claims-registry-usage.md` — реестр рекламных клеймов: статусы, вход и выход проверки рекламы, границы (skill `ad-claims-registry`, тул `tools/product_knowledge`).
-- Рекламный ролик по кадрам (плашки, сноски, длительность предупреждения): `tools/video_frames/README.md`; звук инструмент не распознаёт.
+- Рекламный ролик по кадрам (плашки, сноски, длительность предупреждения): `tools/video_frames/README.md`; там же распознавание закадрового текста и аудиозаписей. Проверка замечаний к рекламе перед вставкой в 1С: `tools/ad_remarks/check.py`.
 - MCP: `.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml` — сервер `legal-overlay`
 - Файлы в `agents/` — черновики сценариев, не субагенты. Рабочие определения — `.claude/agents/` и `.codex/agents/`.
