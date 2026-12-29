@@ -21,7 +21,7 @@ incident:
   status: Проверка идёт
   next_update: "2026-09-14 18:00"
   decision_makers: [Генеральный директор]
-  notification_deadlines: "[ПРОВЕРИТЬ СРОК]"
+  notification_deadlines: срок уточняется
 content:
   facts:
     - id: f1

@@ -221,18 +221,49 @@ def _memo(doc, model: dict, idx: dict) -> None:
                 _para(doc, item["detail"], italic=True)
 
 
-def _one_pager(doc, model: dict, idx: dict) -> None:
-    _para(doc, model["minto"]["answer"], bold=True)
-    blocks = [
+def _one_pager_blocks(idx: dict) -> list[tuple[str, list[str]]]:
+    return [
         ("Когда это касается вас", [T.item_display_text(i) for i in _section(idx, "triggers")]),
         ("Проверьте", [T.item_display_text(i) for i in _section(idx, "checks")]),
         ("Сделайте", [T.item_display_text(i) for i in _section(idx, "actions")]),
         ("Не делайте", [i.get("text", "") for i in _section(idx, "internal_examples") if i.get("kind") == "wrong"]),
         ("Обратитесь в Legal", [T.item_display_text(i) for i in _section(idx, "escalation_points")]),
     ]
-    for heading, lines in blocks:
+
+
+def _one_pager(doc, model: dict, idx: dict) -> None:
+    _para(doc, model["minto"]["answer"], bold=True)
+    for heading, lines in _one_pager_blocks(idx):
         _heading(doc, heading)
-        _bullets(doc, lines or ["[ЗАПОЛНИТЬ]"])
+        _bullets(doc, lines or [T.EMPTY_SECTION])
+
+
+def _variant(model: dict) -> str:
+    return (model["render"].get("docx") or {}).get("variant") or "memo"
+
+
+def lawyer_lines(model: dict, *, with_docx: bool = True) -> list[str]:
+    """Что проверить юристу: маркеры, которые в тексте для бизнеса заменены обычными словами."""
+    idx = M.index_items(model)
+    lines = [line for line in map(T.lawyer_line, idx.values()) if line]
+    if with_docx and _variant(model) == "one_pager":
+        lines += [f"{T.EMPTY_MARK} Памятка, раздел «{heading}»: содержания нет"
+                  for heading, body in _one_pager_blocks(idx) if not body]
+    return lines
+
+
+def render_lawyer_note(model: dict, lines: list[str], out_path: str | Path) -> Path:
+    """Заметка для юриста рядом с пакетом; бизнесу не передаётся."""
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    doc = Document()
+    _setup(doc)
+    title = doc.add_heading(level=0)
+    _fonts(title.add_run("Для юриста: что проверить")._element)
+    _para(doc, f"К материалу «{model['project']['title']}». Бизнесу не передавать.", italic=True)
+    _bullets(doc, lines)
+    doc.save(out)
+    return out
 
 
 def _sources_block(doc, model: dict) -> None:
@@ -253,8 +284,7 @@ def render(model: dict, out_path: str | Path) -> Path:
     _fonts(title.add_run(model["project"]["title"])._element)
     _para(doc, f"{T.MODE_LABELS[model['project']['mode']]} · для: {model['project']['audience']}"
                f" · подготовлено: {model['project'].get('prepared_at', '')}", italic=True)
-    variant = (model["render"].get("docx") or {}).get("variant") or "memo"
-    if variant == "one_pager":
+    if _variant(model) == "one_pager":
         _one_pager(doc, model, idx)
     else:
         _memo(doc, model, idx)
@@ -285,4 +315,5 @@ def inspect_docx(path: str | Path) -> list[Issue]:
         out.append(Issue("error", "X02", str(path), "мусор шаблона в тексте"))
     if FINAL_RE.search(text):
         out.append(Issue("error", "X03", str(path), "«финальный / готов к показу» в тексте"))
+    out += T.marker_issues(text, str(path))
     return out

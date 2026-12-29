@@ -123,6 +123,12 @@ def render_all(model: dict, out_dir: str | Path, formats: list[str] | None = Non
             path.unlink(missing_ok=True)
             continue
         paths.append(path)
+    note = out / f"{slug}_для_юриста.docx"
+    lines = render_docx.lawyer_lines(model, with_docx=any(p.suffix == ".docx" for p in paths))
+    if paths and lines:
+        paths.append(render_docx.render_lawyer_note(model, lines, note))
+    elif paths:
+        note.unlink(missing_ok=True)  # заметка прошлого рендера больше не актуальна
     return paths, issues
 
 

@@ -38,4 +38,4 @@
 - `references/ad-claims-registry-usage.md` — реестр рекламных клеймов: статусы, вход и выход проверки рекламы, границы (skill `ad-claims-registry`, тул `tools/product_knowledge`).
 - Рекламный ролик по кадрам (плашки, сноски, длительность предупреждения): `tools/video_frames/README.md`; там же распознавание закадрового текста и аудиозаписей. Проверка замечаний к рекламе перед вставкой в 1С: `tools/ad_remarks/check.py`.
 - MCP: `.mcp.json`, `.cursor/mcp.json`, `.codex/config.toml` — сервер `legal-overlay`
-- Файлы в `agents/` — черновики сценариев, не субагенты. Рабочие определения — `.claude/agents/` и `.codex/agents/`.
+- Рабочие определения субагентов — `.claude/agents/` и `.codex/agents/`.

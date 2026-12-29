@@ -29,6 +29,18 @@ MODE_LABELS = {
     "CHANGE": "Изменение порядка",
     "INCIDENT": "Инцидент",
 }
+# Служебный маркер (заметка для юриста) → пометка в тексте для бизнеса
+# (решение юриста 2026-12-29; references/citation-rules.md, «Текст для бизнеса»).
+MARK_LABELS = {
+    "[ДОПУЩЕНИЕ]": "Наше допущение",
+    "[НЕ ПОДТВЕРЖДЕНО]": "Пока не подтверждено",
+    "[СВЕРИТЬ С ПЕРВОИСТОЧНИКОМ]": "Сверяем с источником",
+}
+EMPTY_SECTION = "Раздел уточняется"
+EMPTY_MARK = "[ЗАПОЛНИТЬ]"
+# «[ПРОВЕРИТЬ СРОК]», «[ВОПРОС БИЗНЕСУ: …]»: служебный маркер, вписанный в саму модель
+MARKER_RE = re.compile(r"\[(?:ПРОВЕРИТЬ|СВЕРИТЬ|УКАЗАТЬ|ЗАПОЛНИТЬ|ДОПУЩЕНИЕ|НЕ ПОДТВЕРЖДЕНО|ВОПРОС|"
+                       r"СТРАТЕГИЧЕСКОЕ|ИНСТРУМЕНТ|ТРЕБУЕТСЯ)\b[^\]]*\]")
 UNIT_LABELS = {"RUB": "руб.", "USD": "долл. США", "EUR": "евро"}
 
 
@@ -62,7 +74,20 @@ def fmt_value(impact: dict) -> str:
     return base
 
 
-def item_display_text(item: dict) -> str:
+def item_marks(item: dict) -> list[str]:
+    """Служебные маркеры элемента: первый даёт пометку в тексте для бизнеса, все — в заметке для юриста."""
+    marks = []
+    if M.claim_type_of(item) == "assumption":
+        marks.append("[ДОПУЩЕНИЕ]")
+    if item.get("status") == "unverified":
+        marks.append("[НЕ ПОДТВЕРЖДЕНО]")
+    if item.get("_calibrated_weak_source"):
+        marks.append("[СВЕРИТЬ С ПЕРВОИСТОЧНИКОМ]")
+    return marks
+
+
+def item_plain_text(item: dict) -> str:
+    """Текст элемента без пометок о проверенности."""
     section = item.get("_section")
     if section in ("actions", "next_steps"):
         tail = ", ".join(x for x in (item.get("who"), item.get("when")) if x)
@@ -83,13 +108,26 @@ def item_display_text(item: dict) -> str:
         text = f"{item.get('date', '')} — {item.get('text', '')}"
     else:
         text = item.get("text", "")
-    if M.claim_type_of(item) == "assumption":
-        return f"[ДОПУЩЕНИЕ] {text}"
-    if item.get("status") == "unverified":
-        return f"[НЕ ПОДТВЕРЖДЕНО] {text}"
-    if item.get("_calibrated_weak_source"):
-        return f"[СВЕРИТЬ С ПЕРВОИСТОЧНИКОМ] {text}"
     return text
+
+
+def item_display_text(item: dict) -> str:
+    """Текст для бизнеса: пометка о проверенности обычными словами, без служебных скобок."""
+    text, marks = item_plain_text(item), item_marks(item)
+    return f"{MARK_LABELS[marks[0]]}: {text}" if marks else text
+
+
+def lawyer_line(item: dict) -> str:
+    """Строка заметки для юриста; пустая, если проверять нечего."""
+    marks = item_marks(item)
+    return f"{' '.join(marks)} {item_plain_text(item)}" if marks else ""
+
+
+def marker_issues(text: str, where: str) -> list[M.Issue]:
+    """Служебный маркер в видимом бизнесу тексте: пришёл из самой модели, убрать может только автор."""
+    return [M.Issue("warn", "X06", where, f"служебный маркер {m} в тексте для бизнеса — "
+                    "написать понятной фразой, маркер перенести в заметку для юриста")
+            for m in dict.fromkeys(MARKER_RE.findall(text))]
 
 
 def body_lines(model: dict, story: dict, items: list[dict]) -> list[str]:

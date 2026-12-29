@@ -340,6 +340,24 @@ def _value_text(value) -> str:
     return str(value)
 
 
+# ---------- обращение ----------
+
+SALUTATIONS = {"m": "Уважаемый", "f": "Уважаемая", "pl": "Уважаемые"}
+_SALUTATION_RE = re.compile(r"Уважаем(?:ый|ая|ые)(?:\s*[(/]\s*-?ая\)?)?")
+
+
+def salutation_gender(name: str) -> str | None:
+    """Форма обращения по отчеству: «m» / «f». Отчества нет — None: по имени и фамилии не гадаем."""
+    words = re.findall(r"[А-Яа-яЁё-]+", name)
+    if len(words) < 2:
+        return None
+    if any(re.search(r"(?:овна|евна|ёвна|ична|кызы)$", w.lower()) for w in words[1:]):
+        return "f"
+    if any(re.search(r"(?:ович|евич|ёвич|ьич|мич|тич|оглы)$", w.lower()) for w in words[1:]):
+        return "m"
+    return None
+
+
 # ---------- письмо на бланке ----------
 
 class LetterheadDoc:
@@ -359,6 +377,7 @@ class LetterheadDoc:
         # других слотов уже не совпали бы с исходным бланком
         self._anchor = {name: find_anchor(self.doc, spec or {}) for name, spec in self.slots_spec.items()}
         self.filled: set[str] = set()
+        self.salutation: str | None = None  # форма обращения: m / f / pl; None — как в бланке
         self._body = None       # dict: anchor-абзац, режим, образцы оформления
         self._cursor = None     # после какого элемента вставлять следующий
         self._inserted: list = []
@@ -368,11 +387,14 @@ class LetterheadDoc:
     def slots(self) -> list[str]:
         return list(self.slots_spec)
 
-    def fill(self, slot: str, value):
+    def fill(self, slot: str, value, *, gender: str | None = None):
         """Заполнить слот бланка (дата, адресат, заголовок, обращение, подписант …).
+        gender — только для salutation_name: "m" / "f" / "pl"; не задан — определяется по отчеству.
         value: строка (переводы строк — разрывы строк) или список строк. None — оставить как в бланке."""
         if value is None:
             return
+        if gender is not None and (slot != "salutation_name" or gender not in SALUTATIONS):
+            raise ValueError(f"gender — только для salutation_name, одно из {sorted(SALUTATIONS)}")
         spec = self.slots_spec.get(slot)
         if spec is None:
             raise KeyError(f"в бланке {self.blank['id']!r} нет слота {slot!r}; есть: {self.slots()}")
@@ -403,7 +425,32 @@ class LetterheadDoc:
                 if nxt is not None and nxt.tag == qn("w:p"):
                     nxt.getparent().remove(nxt)
             a["dropped"] = True
+        if slot == "salutation_name":
+            self.salutation = gender or salutation_gender(_value_text(value))
+            if self.salutation:
+                self._agree_salutation(a, SALUTATIONS[self.salutation])
         self.filled.add(slot)
+
+    @staticmethod
+    def _agree_salutation(a, word: str):
+        """Зашитое в бланк «Уважаемый» перед именем поставить в нужную форму."""
+        first = next(iter(a["nodes"]), None)
+        texts = []
+        for el in a["p"].iter(qn("w:r")):
+            if el is first:
+                break
+            texts += list(el.iter(qn("w:t")))
+        m = _SALUTATION_RE.search("".join(t.text or "" for t in texts))
+        if m is None:
+            return
+        pos, new = 0, word
+        for t in texts:  # слово может быть разбито на несколько фрагментов
+            txt = t.text or ""
+            lo, hi = max(m.start() - pos, 0), min(m.end() - pos, len(txt))
+            pos += len(txt)
+            if lo < hi:
+                t.text = txt[:lo] + new + txt[hi:]
+                new = ""
 
     def _replace_paragraph_text(self, a, text):
         p = a["p"]
@@ -618,4 +665,5 @@ class LetterheadDoc:
         return dict(path=str(path), blank=self.blank["id"], manifest_status=self.manifest.get("status"),
                     unfilled_slots=self.unfilled(), placeholders_left=left,
                     slots_not_found=[n for n, a in self._anchor.items() if a is None],
-                    stripped_text=stripped)
+                    stripped_text=stripped,
+                    salutation_unresolved="salutation_name" in self.filled and self.salutation is None)

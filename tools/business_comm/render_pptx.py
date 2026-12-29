@@ -352,6 +352,9 @@ def _notes(model: dict, story: dict, items: list[dict]) -> str:
     sources = {s["id"]: s for i in items for s in T.item_sources(model, i)}
     if sources:
         parts.append("Источники: " + " | ".join(T.source_line(s) for s in sources.values()))
+    marks = [line for line in map(T.lawyer_line, items) if line]
+    if marks:
+        parts.append("Для юриста: " + " | ".join(marks))
     return "\n".join(parts)
 
 
@@ -506,4 +509,5 @@ def inspect_pptx(path: str | Path) -> list[Issue]:
             out.append(Issue("error", "X02", f"слайд {n}", "мусор шаблона в тексте/notes"))
         if FINAL_RE.search(text) or FINAL_RE.search(notes):
             out.append(Issue("error", "X03", f"слайд {n}", "«финальный / готов к показу» в тексте/notes"))
+        out += T.marker_issues(text, f"слайд {n}")
     return out

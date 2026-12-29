@@ -208,4 +208,5 @@ def inspect_html(path: str | Path) -> list[Issue]:
         out.append(Issue("error", "X03", str(path), "«финальный / готов к показу»"))
     if EXTERNAL_RE.search(raw):
         out.append(Issue("error", "X05", str(path), "внешние ресурсы — страница должна быть самодостаточной"))
+    out += T.marker_issues(text, str(path))
     return out
