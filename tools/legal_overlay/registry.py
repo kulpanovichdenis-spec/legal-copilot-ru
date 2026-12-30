@@ -21,6 +21,7 @@ from .adapters.sqlite_legal_doctrine import SQLiteLegalDoctrineAdapter
 from .adapters.sqlite_legal_memory import SQLiteLegalMemoryAdapter
 from .adapters.sqlite_legal_ru import SQLiteLegalRuAdapter
 from .adapters.sqlite_legal_uz import SQLiteLegalUzAdapter
+from .adapters.sudact import SudactAdapter
 from .adapters.tavily import TavilyAdapter
 from .config import ConfigurationError, ConnectionsConfig, load_connections, redact_text
 from .models import ProviderDescriptor
@@ -91,6 +92,9 @@ class ProviderRegistry:
                 continue
             if connection.adapter == "pravo_gov_ru":
                 adapters.append(PravoGovRuAdapter(connection))
+                continue
+            if connection.adapter == "sudact":
+                adapters.append(SudactAdapter(connection))
                 continue
             if connection.adapter == "remote_legal_mcp":
                 adapters.append(

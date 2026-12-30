@@ -21,7 +21,7 @@ import yaml
 
 from tools.profile.profile_lib import profile_root, repo_root
 
-from .config import DEFAULT_CONNECTIONS, ConfigurationError, load_connections
+from .config import AUTO_ADDED_PROVIDERS, DEFAULT_CONNECTIONS, ConfigurationError, load_connections
 from .oauth import OAuthError, _replace_with_retry, authorize_provider, oauth_store_path
 
 
@@ -35,6 +35,9 @@ OPTIONAL_EXTERNAL_PROVIDERS = (
     "pravotech-consultant",
     "garant",
 )
+
+# Источники, которые можно включить и выключить командой enable / disable.
+SWITCHABLE_PROVIDERS = OPTIONAL_EXTERNAL_PROVIDERS + AUTO_ADDED_PROVIDERS
 
 OAUTH_PROVIDERS = (
     "casuslegal-unified",
@@ -138,7 +141,7 @@ def provider_status_rows(
 ) -> list[dict[str, Any]]:
     connections = load_connections(path if path.exists() else None, repository=repository, profile=profile)
     rows: list[dict[str, Any]] = []
-    for provider_id in OPTIONAL_EXTERNAL_PROVIDERS:
+    for provider_id in SWITCHABLE_PROVIDERS:
         connection = connections.provider(provider_id)
         if not connection.enabled:
             state = (
@@ -200,7 +203,7 @@ def set_provider_enabled(
     repository: Path,
     profile: Path,
 ) -> str:
-    if provider_id not in OPTIONAL_EXTERNAL_PROVIDERS:
+    if provider_id not in SWITCHABLE_PROVIDERS:
         raise ConfigurationError(f"provider is not an optional external database: {provider_id}")
     if not path.exists():
         raise ConfigurationError("connections.yaml does not exist; run init first")
@@ -210,6 +213,8 @@ def set_provider_enabled(
     raw = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(raw, dict) or not isinstance(raw.get("providers"), dict):
         raise ConfigurationError("connections.yaml must contain a providers mapping")
+    if provider_id in AUTO_ADDED_PROVIDERS and provider_id not in raw["providers"]:
+        raw["providers"][provider_id] = copy.deepcopy(DEFAULT_CONNECTIONS["providers"][provider_id])
     provider = raw["providers"].get(provider_id)
     if not isinstance(provider, dict):
         raise ConfigurationError(f"provider is missing from connections.yaml: {provider_id}")
@@ -292,7 +297,7 @@ def _parser() -> argparse.ArgumentParser:
 
     for command in ("enable", "disable"):
         action = subparsers.add_parser(command)
-        action.add_argument("provider", choices=OPTIONAL_EXTERNAL_PROVIDERS)
+        action.add_argument("provider", choices=SWITCHABLE_PROVIDERS)
         action.add_argument("--confirm-write", action="store_true")
     return parser
 

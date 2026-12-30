@@ -51,7 +51,7 @@
 | Реестр судебных актов АС | https://ras.arbitr.ru/ | поиск по тексту акта | agent-browser / Tavily /search с site:ras.arbitr.ru |
 | Верховный Суд РФ | https://vsrf.ru/ | статические страницы постановлений Пленума, обзоров | WebFetch / Tavily /extract |
 | ГАС «Правосудие» (СОЮ) | https://sudrf.ru/ | агрегатор СОЮ | WebSearch с site: / agent-browser |
-| СудАкт | https://sudact.ru/ | бесплатный агрегатор опубликованных полных текстов | WebSearch/WebFetch; резерв при отсутствии платной базы или недоступности официального поиска |
+| СудАкт | https://sudact.ru/ | бесплатный агрегатор опубликованных полных текстов | `sudact_search`, `sudact_find_case`, `sudact_get_decision` через Overlay; если подключение выключено — WebSearch/WebFetch; резерв при отсутствии платной базы или недоступности официального поиска |
 | КС РФ | https://ksrf.ru/ | статика | WebFetch / Tavily /extract |
 | Pravo.ru, Закон.ру | https://pravo.ru/, https://zakon.ru/ | аналитика и новости | Tavily /search с include_domains |
 

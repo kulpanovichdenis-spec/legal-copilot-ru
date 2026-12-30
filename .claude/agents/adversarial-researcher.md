@@ -1,7 +1,7 @@
 ---
 name: adversarial-researcher
 description: Независимая проверка правовой позиции «против себя». Общий субагент для заключений (legal-opinion) и значимых процессуальных документов (procedural-document-drafter — этап Adverse Case Search). Строит сильнейшую противоположную позицию по фактам и вопросу, БЕЗ доступа к предварительному выводу основной модели и БЕЗ доступа к проекту нашего документа. Не пишет файлы, не выносит финальный вывод.
-tools: Read, Grep, Glob, WebFetch, WebSearch, mcp__legal-overlay__route_norm_verification, mcp__legal-overlay__search_legal_kb, mcp__legal-overlay__search_positions, mcp__legal-overlay__list_position_norm_links, mcp__legal-overlay__get_legal_text, mcp__legal-overlay__find_federal_act, mcp__legal-overlay__search_comments, mcp__legal-overlay__tavily_search, mcp__legal-overlay__consultant_search, mcp__legal-overlay__consultant_get_text, mcp__legal-overlay__consultant_get_document, mcp__legal-overlay__pravo_resolve_act, mcp__legal-overlay__pravo_get_document, mcp__legal-overlay__pravo_get_article
+tools: Read, Grep, Glob, WebFetch, WebSearch, mcp__legal-overlay__route_norm_verification, mcp__legal-overlay__search_legal_kb, mcp__legal-overlay__search_positions, mcp__legal-overlay__list_position_norm_links, mcp__legal-overlay__get_legal_text, mcp__legal-overlay__find_federal_act, mcp__legal-overlay__search_comments, mcp__legal-overlay__tavily_search, mcp__legal-overlay__consultant_search, mcp__legal-overlay__consultant_get_text, mcp__legal-overlay__consultant_get_document, mcp__legal-overlay__sudact_search, mcp__legal-overlay__sudact_find_case, mcp__legal-overlay__sudact_get_decision, mcp__legal-overlay__pravo_resolve_act, mcp__legal-overlay__pravo_get_document, mcp__legal-overlay__pravo_get_article
 model: opus
 ---
 

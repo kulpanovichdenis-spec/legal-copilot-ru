@@ -85,6 +85,9 @@ Gateway не возвращает значения секретов через �
 - `search_fas_ad_practice` / `get_fas_case` / `list_fas_filter_options` — стабильный
   flat contract для практики ФАС; gateway вызывает прямой provider, серверный
   fallback отключён, при недоступности применяется ручной web-fallback;
+- `sudact_search` / `sudact_find_case` / `sudact_get_decision` — поиск и чтение актов sudact.ru
+  (`adapters/sudact.py`); ключ не нужен, включено по умолчанию (`connection_setup disable sudact`), не чаще запроса в секунду и 500 в сутки,
+  при капче пауза 15 минут; правила — `references/source-profiles/sudact.md`;
 - Glossa, единый и четыре legacy Casus connectors, ПравоТех и ГАРАНТ зарегистрированы через единый
   `remote_legal_mcp` adapter. В стартовом пакете они имеют статус
   `disabled_no_network`; локальный setup разрешает включение только после

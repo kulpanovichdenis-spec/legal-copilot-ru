@@ -272,6 +272,13 @@ DEFAULT_CONNECTIONS: dict[str, Any] = {
             ],
             "options": {"server_fallback": False},
         },
+        "sudact": {
+            "enabled": True,
+            "adapter": "sudact",
+            "endpoint": "https://sudact.ru",
+            "priority": 90,
+            "capabilities": ["court_practice_search", "court_documents", "public_full_text"],
+        },
         "pravo-gov-ru": {
             "enabled": True,
             "adapter": "pravo_gov_ru",
@@ -285,6 +292,12 @@ DEFAULT_CONNECTIONS: dict[str, Any] = {
         }
     },
 }
+
+
+# Бесплатные источники без ключей, появившиеся после выпуска: у пользователя с
+# прежним connections.yaml записи о них нет, поэтому берётся запись по умолчанию.
+# Запись в самом файле, в том числе enabled: false, всегда важнее.
+AUTO_ADDED_PROVIDERS = ("sudact",)
 
 
 def _parse_env_file(path: Path) -> dict[str, str]:
@@ -377,6 +390,12 @@ def load_connections(
         source_path = None
 
     _validate_connections(raw)
+    added = {
+        provider_id: DEFAULT_CONNECTIONS["providers"][provider_id]
+        for provider_id in AUTO_ADDED_PROVIDERS
+        if provider_id not in raw["providers"]
+    }
+    raw = {**raw, "providers": {**raw["providers"], **added}}
     env_values = _merged_environment(
         repository=repository_path,
         profile=profile_path,

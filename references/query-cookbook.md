@@ -46,6 +46,7 @@
 | **Casus: main / SIP / KAS / KUD** | Единый `casuslegal_*` connector; выбирать разрешённый corpus до поиска, snippet раскрывать через `casuslegal_get_case_details` с тем же corpus |
 | **ПравоТех Консультант** | Платная вторичная консультация после OAuth; `consultation` только по явному подтверждению расхода, не источник проверки нормы |
 | **КонсультантПлюс через Overlay** | **Основной внешний источник для НПА и судебной практики**: `consultant_search` → `consultant_get_text` / `consultant_get_document`; запросы только в абстрагированном виде, карточка остаётся навигацией, судебный акт и опубликование сверяются по официальному первоисточнику |
+| **СудАкт через Overlay** | Практика нижестоящих судов: первая инстанция и апелляция арбитражных судов, суды общей юрисдикции, мировые судьи; после КонсультантПлюс. `sudact_search` → `sudact_get_decision`; отмену акта не показывает (`references/source-profiles/sudact.md`) |
 | **ГАРАНТ через Overlay** | Отключён; не вызывать и не использовать как fallback без нового явного решения юриста |
 | Веб (Приоритет 1) | Подзаконка, региональное право, практика вне локального слоя, kad.arbitr.ru, сайты ведомств |
 
@@ -73,6 +74,8 @@
 | «практика высших судов вне локального корпуса» | Casus: `casuslegal_search_practice(corpus="main")` → `casuslegal_get_case_details(corpus="main")`; отдельно поискать контраргумент |
 | «практика СИП / по IP» | Casus: `casuslegal_search_practice(corpus="sip")` → `casuslegal_get_case_details(corpus="sip")`, только если `sip` разрешён после smoke |
 | «административное / уголовное дело ВС» | соответственно `casuslegal_*(corpus="kas")` или `casuslegal_*(corpus="kud")`; не смешивать corpus и case ID |
+| «как решают нижестоящие суды», «практика АС / апелляции / районных судов» | после локальной базы и КонсультантПлюс: `sudact_search(section="arbitral", query="<2–4 слова>", article="333 ГК", area="Московский", date_from=…)` → `sudact_get_decision(url, view="full")`; `section="regular"` — суды общей юрисдикции. Правила — `references/source-profiles/sudact.md` |
+| «все акты по делу № …» | `sudact_find_case(case_number="А40-…/2025")`; полноту и статус сверить по КАД |
 
 Цитировать: `case_number` + `decision_date_text` + `unit_heading`; нормы — только при `links_summary.resolved > 0`.
 
