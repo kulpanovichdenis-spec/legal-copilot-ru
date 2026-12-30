@@ -71,7 +71,7 @@ model: haiku
 
 ### `task: "clause_type"` — тип условия договора
 
-`result.clause_type` — по словарю `skills/clause-review/SKILL.md`; при отсутствии подходящего типа — `"иное"` + `escalate: "UNCERTAIN"`.
+`result.clause_type` — по словарю `clauseType` в `references/clause-review-response-schema.md`; при отсутствии подходящего типа — `"иное"` + `escalate: "UNCERTAIN"`.
 
 ## Когда эскалировать (обязательно)
 

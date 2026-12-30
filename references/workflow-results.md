@@ -8,7 +8,7 @@
 
 **Все рабочие документы, генерируемые любым skill для юриста, сохраняются в каталог `workflow/` в корне проекта.**
 
-Это правило обязательно для всех skills: `contract-review`, `contract-intake`, `contract-drafter`, `contract-redesign`, `gov-response`, `procedural-document-drafter`, `counterparty-letter`, `amendment-drafter`, `clause-review`, `counterparty-check`, `position-critic`, `trademark-search`, `fas-ad-practice-search`, `business-communication`, `legal-ops-assistant`, `legal-budget-assistant`, `legal-digest` и любых будущих.
+Это правило обязательно для всех skills: `contract-review`, `contract-intake`, `contract-drafter`, `contract-redesign`, `gov-response`, `procedural-document-drafter`, `counterparty-letter`, `amendment-drafter`, `counterparty-check`, `position-critic`, `trademark-search`, `fas-ad-practice-search`, `business-communication`, `legal-ops-assistant`, `legal-budget-assistant`, `legal-digest` и любых будущих.
 
 Что считается "рабочим документом":
 - сгенерированные .docx (договоры, ДС, протоколы разногласий, иски, отзывы, ходатайства, претензии, объяснения, ответы госорганам, письма контрагентам);
