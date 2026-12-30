@@ -59,6 +59,19 @@ def _stale_norms(decision: dict, tagged: list[dict], today: dt.date, days: int) 
     return stale
 
 
+def charter_date_warning(charter: dict | None, day: dt.date) -> str | None:
+    """Действующая редакция устава зарегистрирована (нет записи — принята) позже даты, на которую спрашивают."""
+    if charter is None:
+        return None
+    registered = schema.to_date((charter.get("registry_record") or {}).get("date"))
+    start = registered or schema.to_date(charter.get("edition_date"))
+    if start is None or day >= start:
+        return None
+    what = "зарегистрирована" if registered else "принята"
+    return (f"устав {charter.get('source_id')}: редакция {what} {start:%d.%m.%Y}, а ответ нужен на {day:%d.%m.%Y}; "
+            "правила могут не соответствовать уставу, действовавшему на эту дату — нужна прежняя редакция")
+
+
 def assemble(decision: dict, catalog: dict, rules: list[dict], sources: list[dict],
              assumptions: list[dict], *, slug: str, today: dt.date, days: int = STALE_DAYS) -> dict:
     did = decision["decision_id"]
@@ -78,6 +91,9 @@ def assemble(decision: dict, catalog: dict, rules: list[dict], sources: list[dic
 
     if not current:
         reasons["BLOCKED"].append("нет устава со статусом current (проверьте check-edition)")
+    date_warning = charter_date_warning((current or [None])[0], today)
+    if date_warning:
+        reasons["NEEDS_REVIEW"].append(date_warning)
     if not catalog.get("approved_by"):
         reasons["NEEDS_REVIEW"].append("каталог решений не подтверждён юристом")
     for rule in tagged:
@@ -119,6 +135,7 @@ def assemble(decision: dict, catalog: dict, rules: list[dict], sources: list[dic
         "charter_silent": not tagged,
         "untagged_in_topics": untagged,
         "notes": notes,
+        "charter_date_warning": date_warning,
         "source": ({k: source.get(k) for k in ("source_id", "title", "status")} if source else None),
         "status": status,
         "reasons": [text for s in STATUSES for text in reasons[s]],

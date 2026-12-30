@@ -21,7 +21,7 @@ import gov_store as store  # noqa: E402
 from gov_cmd_competence import _add_catalog_arg, _catalog  # noqa: E402
 
 def _day(args, event: dict) -> dt.date:
-    """--date; без него — дата решения из карточки; её нет — сегодня, о чём сказать юристу."""
+    """--date; без него — дата решения из карточки; нет обеих — ошибка: сегодняшняя дата не подставляется."""
     if getattr(args, "date", None):
         day = schema.to_date(args.date)
         if day is None:
@@ -29,10 +29,8 @@ def _day(args, event: dict) -> dt.date:
         return day
     fact = next((f for f in event.get("facts") or [] if f.get("key") == "decision_date"), None)
     if fact is None:
-        today = dt.date.today()
-        print(f"даты решения нет в карточке и --date не задан: реестр группы берётся на сегодня "
-              f"({today.strftime('%d.%m.%Y')})", file=sys.stderr)
-        return today
+        raise store.GovError("даты решения нет в карточке: спросите её у юриста и внесите фактом decision_date; "
+                             "для предварительного черновика укажите дату среза реестра явно: --date YYYY-MM-DD")
     found = ev._dates(str(fact.get("value")))
     if len(found) != 1:
         raise store.GovError(f"decision_date {fact.get('value')!r} не читается как одна дата: укажите --date")
@@ -125,10 +123,15 @@ def cmd_event_check(args) -> int:
     rules = entity.load_rules()["rules"]
     sources = entity.load_sources()["sources"]
     assumptions = entity.load_profile().get("assumptions", [])
-    status = competence.worst([
-        competence.assemble(decisions.find_decision(catalog, did), catalog, rules, sources, assumptions,
-                            slug=entity.slug, today=day)["status"] for did in event["decisions"]])
-    ev.roll_check(event, ev.check(event, catalog, _requisites(args, event, day), texts, status, signatures))
+    results = [competence.assemble(decisions.find_decision(catalog, did), catalog, rules, sources, assumptions,
+                                   slug=entity.slug, today=day) for did in event["decisions"]]
+    status = competence.worst([r["status"] for r in results])
+    warnings = list(dict.fromkeys(r["charter_date_warning"] for r in results if r["charter_date_warning"]))
+    if not any(f.get("key") == "decision_date" for f in event.get("facts") or []):
+        warnings.append(f"дата решения не подтверждена: реквизиты взяты на {day:%d.%m.%Y}, "
+                        "после её получения повторить event-gaps и event-check")
+    ev.roll_check(event, ev.check(event, catalog, _requisites(args, event, day), texts, status, signatures,
+                                  warnings=warnings))
     ev.save_event(path, event)
     print(_status_line(event["check"]))
     for reason in event["check"]["reasons"]:

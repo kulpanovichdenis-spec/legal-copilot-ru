@@ -452,9 +452,9 @@ def _package_reasons(event: dict, package: dict[str, dict], without: list[str]) 
 
 
 def check(event: dict, catalog: dict, requisites: dict, texts: dict[str, str], competence_status: str,
-          signatures: dict[str, str] | None = None) -> dict:
-    """signatures: место подписи по doc_id (docx_parts); нет — последние SIGNATURE_TAIL символов текста."""
-    reasons = _competence_reasons(competence_status)
+          signatures: dict[str, str] | None = None, warnings: list[str] | None = None) -> dict:
+    """warnings — оговорки о датах (AMBER). signatures: место подписи по doc_id (docx_parts); нет — последние SIGNATURE_TAIL символов текста."""
+    reasons = _competence_reasons(competence_status) + [("AMBER", text) for text in warnings or []]
     if not catalog.get("approved_by"):
         reasons.append(("AMBER", "каталог не утверждён юристом"))
     allowed = _allowed(event, requisites)

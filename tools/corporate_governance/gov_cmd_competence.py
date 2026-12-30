@@ -160,7 +160,7 @@ def register(sub) -> None:
                        help="кто решает вопрос: правила устава, допущения и проверки норм по позиции каталога")
     p.add_argument("--decision", required=True, action="append",
                    help="decision_id каталога; можно повторить для нескольких позиций")
-    p.add_argument("--date", help="дата, на которую считается давность проверок (по умолчанию сегодня)")
+    p.add_argument("--date", help="дата, на которую нужен ответ: давность проверок и редакция устава (по умолчанию сегодня)")
     p.add_argument("--days", type=int, default=competence.STALE_DAYS, help="порог давности проверки нормы")
     p.add_argument("--format", default="json", choices=("json", "md"))
     _add_catalog_arg(p)
