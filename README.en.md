@@ -2,6 +2,10 @@
 
 [Русский](README.md) · **English**
 
+> 📖 **[Interactive User Guide (in Russian)](https://legal-copilot-guide-ru.astutecypress128.chatgpt.site/)**
+>
+> Step-by-step instructions for installing Legal Copilot, connecting services and legal databases, working with documents and anonymizing them. Includes video tutorials and sample prompts.
+
 **Legal Copilot** is a collection of legal playbooks, agent skills and tools for practicing lawyers and in-house teams. It helps a lawyer move from a question and a set of documents to a draft that can be checked against its sources. It also supports matter tracking, deadlines, communication with business teams and reuse of reviewed work.
 
 It works with Claude Cowork, Claude Code, OpenAI Codex and compatible agent environments. **Russian law is the primary jurisdiction.** The [skills and playbooks are written in Russian](#why-the-skills-and-playbooks-are-in-russian).
@@ -233,6 +237,8 @@ python -m tools.legal_overlay.connection_setup status
 See `references/query-cookbook.md` for routing, `references/source-hierarchy.md` for source authority and the [Legal Overlay guide](tools/legal_overlay/README.md) for implementation details.
 
 ## Installation and first run
+
+[Step-by-step installation and setup check (in Russian)](https://legal-copilot-guide-ru.astutecypress128.chatgpt.site/#install)
 
 The automated setup targets Windows. On other operating systems, check commands and dependencies for compatibility before proceeding.
 
