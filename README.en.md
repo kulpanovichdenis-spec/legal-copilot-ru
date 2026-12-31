@@ -8,6 +8,16 @@ It works with Claude Cowork, Claude Code, OpenAI Codex and compatible agent envi
 
 **All outputs are drafts.** A lawyer makes the final decision, approves the result and controls any external action.
 
+## 🎬 Video tutorials
+
+Short video demonstrations (MP4, currently in Russian):
+
+- [Getting started: installation, setup and first contract task](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/download/video-tutorials-v1/01-legal-copilot-getting-started-ru.mp4) — 1:37.
+- [Reviewing documents in 1C and Word](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/download/video-tutorials-v1/02-legal-copilot-1c-word-review-ru.mp4) — 1:06.
+- [Anonymization: a single contract and a whole matter](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/download/video-tutorials-v1/03-legal-copilot-anonymizer-ru.mp4) — 2:22.
+
+[Catalog with covers and descriptions (RU/EN)](docs/VIDEO_TUTORIALS.md) · [Separate tutorial release](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/tag/video-tutorials-v1). Videos are not bundled with the software.
+
 ### Start with a concrete example
 
 A payment clause still says “30 days,” but an amendment replaces *acceptance* with *delivery*. A good review identifies both passages, explains the change and asks whether the parties intended it. If the original is missing, the reviewer should ask for it before claiming the terms changed.

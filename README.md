@@ -12,6 +12,16 @@
 
 > © 2026 Кульпанович Денис Викторович · [kulpanovich@yandex.ru](mailto:kulpanovich@yandex.ru). Проект распространяется на условиях **Personal and Legal Professional Use License**: бесплатно для личного использования, обучения и работы юриста (в том числе в интересах работодателя или клиента); корпоративное внедрение и коммерциализация самого проекта — только по отдельной лицензии. Подробности — раздел [«Лицензия»](#лицензия) и файл [LICENSE](LICENSE).
 
+## 🎬 Видеоинструкции
+
+Короткие обучающие ролики на русском языке (MP4):
+
+- [Установка, настройка и первая задача по договору](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/download/video-tutorials-v1/01-legal-copilot-getting-started-ru.mp4) — 1:37.
+- [Работа с документами в 1С и Word](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/download/video-tutorials-v1/02-legal-copilot-1c-word-review-ru.mp4) — 1:06.
+- [Анонимизация: один договор и целое дело](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/download/video-tutorials-v1/03-legal-copilot-anonymizer-ru.mp4) — 2:22.
+
+[Каталог с обложками и описаниями (RU/EN)](docs/VIDEO_TUTORIALS.md) · [Отдельный релиз видео](https://github.com/kulpanovichdenis-spec/legal-copilot-ru/releases/tag/video-tutorials-v1). Видео не входят в установочный комплект.
+
 ## Возможности проекта
 
 Copilot ведёт задачу от исходных материалов до проверяемого черновика и служебной заметки юристу. Возможности сгруппированы по направлениям.
