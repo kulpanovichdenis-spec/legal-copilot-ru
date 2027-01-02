@@ -20,3 +20,5 @@
 MVP-маршрут: ALIGN → inventory → shortlist → один deep-dive → REDESIGN → задачи → pattern и human control → business case → decision pack → pilot plan.
 
 Фаза закрывается по DONE WHEN своей карточки, а не потому что вопросы заданы.
+
+При пересмотре условий юридической услуги применять [сравнение и подготовку изменений](service-review.md) в текущих фазах transformation. Для оценки конкретного ИИ-продукта сохраняется отдельный маршрут ai_evaluation.
